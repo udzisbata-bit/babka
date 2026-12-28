@@ -1,6 +1,9 @@
 class_name Weapons
 extends RefCounted
 
+## Угол длинной оси скалки на спрайте skalka.png (рад, ~ -41.2°)
+const PIN_AXIS_ANGLE := -0.719
+
 ## Система оружия и улучшений Бабы Зины (бьёт нечисть И разбивает сундуки/ящики!).
 
 var skalka_cd: float = 0.0
@@ -237,6 +240,25 @@ func draw_front_weapons(canvas: Node2D, player: Node2D) -> void:
 		if skalka_slash_both:
 			canvas.draw_arc(Vector2.ZERO, r * (0.85 + 0.15 * progress), sweep_start + PI, sweep_end + PI, 22, Color(0.95, 0.24, 0.20, alpha * 0.88), 11.0, true)
 			canvas.draw_arc(Vector2.ZERO, r * (0.78 + 0.14 * progress), sweep_start + PI + 0.15, sweep_end + PI - 0.15, 20, Color(0.98, 0.94, 0.84, alpha * 0.96), 5.0, true)
+
+		# Спрайт скалки (skalka.png): пролетает по дуге удара
+		var pin_tex := SpriteCache.get_tex("skalka.png")
+		if pin_tex != null:
+			var pin_ang: float = base_ang + lerpf(-1.25, 1.25, progress)
+			_draw_pin_sprite(canvas, pin_tex, pin_ang, r, alpha)
+			if skalka_slash_both:
+				_draw_pin_sprite(canvas, pin_tex, pin_ang + PI, r, alpha)
+
+func _draw_pin_sprite(canvas: CanvasItem, tex: Texture2D, ang: float, radius: float, alpha: float) -> void:
+	# Скалка нарисована по диагонали — доворачиваем ось под направление удара
+	var tw: float = float(tex.get_width())
+	var th: float = float(tex.get_height())
+	var diag: float = sqrt(tw * tw + th * th)
+	var k: float = (radius * 0.95) / diag
+	var center: Vector2 = Vector2(cos(ang), sin(ang)) * (radius * 0.52)
+	canvas.draw_set_transform(center, ang - PIN_AXIS_ANGLE, Vector2.ONE)
+	canvas.draw_texture_rect(tex, Rect2(Vector2(-tw * k * 0.5, -th * k * 0.5), Vector2(tw * k, th * k)), false, Color(1.0, 1.0, 1.0, alpha))
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 static func get_upgrade_catalog() -> Dictionary:
 	return {
