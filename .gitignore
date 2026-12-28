@@ -1,0 +1,17 @@
+# Godot 4+
+.godot/
+.import/
+export.cfg
+export_presets.cfg
+
+# Экспорт и сборки
+build/
+*.apk
+*.aab
+*.pck
+*.exe
+
+# Системный мусор
+.DS_Store
+Thumbs.db
+*.tmp
