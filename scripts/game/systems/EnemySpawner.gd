@@ -40,6 +40,7 @@ func update(delta: float, world: GameWorld) -> void:
 		var trigger_boss := (boss_time > 0.0 and world.elapsed >= boss_time) or (target_dist > 0.0 and world.stage_mode.distance >= target_dist)
 		if boss_id != "" and trigger_boss:
 			boss_spawned = true
+			AudioSynth.set_context("boss", world.stage_id)
 			world.hud.show_wave_banner("ВНИМАНИЕ: БОСС — %s!" % String(GameData.get_enemy(boss_id).get("name", boss_id)).to_upper())
 			world.spawn_enemy(boss_id, world.stage_mode.get_spawn_pos(world.player.global_position, world.get_viewport_size(), GameWorld.CAMERA_ZOOM, true), true)
 
@@ -81,6 +82,8 @@ func _check_wave_banner(world: GameWorld) -> void:
 		msg = String(banners[new_wave])
 	else:
 		msg = "ВОЛНА %d: БЕСКОНЕЧНАЯ ХТОНЬ УСИЛИВАЕТСЯ!" % new_wave
+	if new_wave == 3 and not boss_spawned and world.stage_id == "courtyard":
+		AudioSynth.set_context("stage_alt", world.stage_id)
 	if msg != "":
 		world.hud.show_wave_banner(msg)
 

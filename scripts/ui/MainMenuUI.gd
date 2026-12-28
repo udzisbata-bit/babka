@@ -14,6 +14,7 @@ signal achievements_pressed
 
 var lbl_stats: Label
 var btn_ach: Button
+var btn_music: Button
 var portrait_slot: Control
 var time_acc: float = 0.0
 var embers: Array[Dictionary] = []
@@ -60,8 +61,13 @@ func _build_ui() -> void:
 	btn_ach = SovietTheme.make_button("", "secondary", func(): achievements_pressed.emit(), 17)
 	vb.add_child(btn_ach)
 	vb.add_child(SovietTheme.make_button("ДОНАТ-ЛАРЁК (ТЕСТ)", "secondary", func(): shop_pressed.emit(), 17))
+	btn_music = SovietTheme.make_button("", "secondary", func():
+		AudioSynth.cycle_track()
+		refresh_stats()
+	, 14)
+	vb.add_child(btn_music)
 
-	vb.add_child(SovietTheme.make_label("v0.5.0 • Модульная архитектура • Сюжет и катсцены • Трасса x2/x3 • Теневые клоны", 12, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))
+	vb.add_child(SovietTheme.make_label("v0.5.1 • 5 музыкальных тем • Сюжет и катсцены • Трасса x2/x3 • Теневые клоны", 12, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))
 
 func refresh_stats() -> void:
 	if lbl_stats == null:
@@ -71,6 +77,8 @@ func refresh_stats() -> void:
 	]
 	if btn_ach != null:
 		btn_ach.text = "ДОСКА ПОЧЁТА (%d / %d)" % [GameState.get_unlocked_count(), GameData.ACHIEVEMENTS.size()]
+	if btn_music != null:
+		btn_music.text = "♪ МУЗЫКА: %s" % AudioSynth.get_track_label().to_upper()
 
 func _process(delta: float) -> void:
 	time_acc += delta

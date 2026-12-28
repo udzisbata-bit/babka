@@ -17,6 +17,7 @@ var total_chests: int = 0
 
 var vip_no_ads: bool = false
 var music_enabled: bool = true
+var music_track: String = "auto"
 var sfx_enabled: bool = true
 
 var unlocked_achievements: Dictionary = {}
@@ -144,6 +145,11 @@ func set_music_enabled(enabled: bool) -> void:
 	save_game()
 	changed.emit()
 
+func set_music_track(track_id: String) -> void:
+	music_track = track_id
+	save_game()
+	changed.emit()
+
 func set_sfx_enabled(enabled: bool) -> void:
 	sfx_enabled = enabled
 	save_game()
@@ -160,6 +166,7 @@ func save_game() -> void:
 		"total_chests": total_chests,
 		"vip_no_ads": vip_no_ads,
 		"music_enabled": music_enabled,
+		"music_track": music_track,
 		"sfx_enabled": sfx_enabled,
 		"unlocked_achievements": unlocked_achievements,
 		"unlocked_stages": unlocked_stages,
@@ -190,6 +197,7 @@ func load_game() -> void:
 	total_chests = int(data.get("total_chests", 0))
 	vip_no_ads = bool(data.get("vip_no_ads", false))
 	music_enabled = bool(data.get("music_enabled", true))
+	music_track = String(data.get("music_track", "auto"))
 	sfx_enabled = bool(data.get("sfx_enabled", true))
 	if typeof(data.get("unlocked_achievements")) == TYPE_DICTIONARY:
 		unlocked_achievements = (data["unlocked_achievements"] as Dictionary).duplicate()

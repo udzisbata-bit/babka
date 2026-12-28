@@ -62,6 +62,7 @@ func _open_overlay(target: Control) -> void:
 		target.refresh()
 
 func _return_to_menu() -> void:
+	AudioSynth.set_context("menu")
 	for ov in [stages_ui, kiosk_ui, shop_ui, achievements_ui, cutscene_ui]:
 		if is_instance_valid(ov):
 			ov.visible = false
@@ -86,6 +87,7 @@ func _on_stage_selected(stage_id: String, with_intro: bool) -> void:
 
 func _play_cutscene(cutscene_id: String, then_stage_id: String) -> void:
 	_after_cutscene_stage = then_stage_id
+	AudioSynth.set_context("cutscene")
 	for ov in [main_menu, stages_ui, kiosk_ui, shop_ui, achievements_ui]:
 		if is_instance_valid(ov):
 			ov.visible = false

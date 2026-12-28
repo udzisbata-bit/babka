@@ -1,19 +1,20 @@
-# AGENTS.md — Карта проекта «Последняя пятилетка» (v0.5.0)
+# AGENTS.md — Карта проекта «Последняя пятилетка» (v0.5.1)
 
 Короткий справочник для быстрой доработки с минимальным расходом токенов.
 Читай только нужные файлы из таблицы ниже — **не нужно читать весь проект**.
 
 ## Структура
 - `scripts/Main.gd` — роутер экранов (меню ↔ этапы ↔ катсцены ↔ киоск ↔ забег).
-- `scripts/GameState.gd` — `[autoload]` сохранение, талоны, ачивки, открытые этапы.
-- `scripts/AudioSynth.gd` — `[autoload]` процедурный пост-панк и SFX.
+- `scripts/GameState.gd` — `[autoload]` сохранение, талоны, ачивки, открытые этапы, выбранный музыкальный трек.
+- `scripts/AudioSynth.gd` — `[autoload]` мульти-трековый процедурный синтезатор (5 жанров + авто-роутинг + SFX).
 - `scripts/MonetizationManager.gd` — `[autoload]` реклама за награду и IAP (`test_mode = true`).
 - `scripts/SovietTheme.gd` — палитра, кэшированная тема и UI-конструктор (`setup_modal`, `make_label`, `make_button`, `make_card`, `make_vbox`, `make_hbox`).
 - `scripts/SpriteCache.gd` — автозагрузка PNG (`get_tex`, `get_bg`, `draw_fitted`, `draw_cover`).
 - `scripts/ShopConfig.gd` — таблица улучшений Киоска «Союзпечать».
 - `scripts/data/GameData.gd` — единый реестр: `WEAPONS`, `PASSIVES`, `BUFFS`, `PICKUPS`, `ENEMIES`, `ACHIEVEMENTS`.
 - `scripts/data/StagesData.gd` — реестр этапов (`STAGES`) и сюжетных катсцен (`CUTSCENES`).
-- `scripts/game/GameWorld.gd` — тонкий координатор забега (~240 строк).
+- `scripts/data/MusicTracks.gd` — декларативная библиотека треков (`doomer_postpunk`, `soviet_anthem`, `slavic_tale`, `sovietwave_drive`, `dark_doomer`).
+- `scripts/game/GameWorld.gd` — тонкий координатор забега.
 - `scripts/game/PlayerBabka.gd` — статы, универсальные баффы (`active_buffs`), анимация ходьбы.
 - `scripts/game/Enemy.gd` — враги и боссы (читает `GameData.ENEMIES`, ИИ: `chase` / `ranged` / `charger` / `boss_ranged`).
 - `scripts/game/Projectile.gd` — снаряды (`bolt` / `spit` / `mandarin`).
@@ -52,5 +53,9 @@
    - Добавь массив слайдов в `StagesData.CUTSCENES` (`speaker`, `text`, `bg`, `portrait`, `tint`).
    - Укажи `intro_cutscene` / `outro_cutscene` в `StagesData.STAGES`. Рисовку клади в `assets/bg/` или `assets/sprites/`.
 
-7. **Новый экран UI:**
+7. **Новый музыкальный трек:**
+   - Добавь 1 словарь в `MusicTracks.TRACKS` и его id в `MusicTracks.ORDER` (ноты строками `"A2"`, `"C#4"`, аккорды `["C3", "E3", "G3"]`, барабаны `K/S/R/H/O/T/B/J`).
+   - Укажи его в `StagesData.STAGES` (`"music"` / `"boss_music"`) или оставь для ручного выбора в меню/паузе.
+
+8. **Новый экран UI:**
    - Используй `SovietTheme.setup_modal()`, `make_label()`, `make_button()`, `make_card()`, `make_vbox()`, `make_hbox()` — не пиши шаблонные `ColorRect` / `CenterContainer` / стили вручную.

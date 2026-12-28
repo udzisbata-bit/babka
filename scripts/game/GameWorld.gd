@@ -54,6 +54,7 @@ func _ready() -> void:
 	_build_world()
 	_build_ui()
 	stage_mode.setup(stage_cfg, player, camera, self)
+	AudioSynth.set_context("stage", stage_id)
 
 	MonetizationManager.ad_started.connect(_on_ad_started)
 	MonetizationManager.ad_finished.connect(_on_ad_finished)
@@ -373,6 +374,7 @@ func _on_continue_endless() -> void:
 	spawner.endless_mode = true
 	game_over_ui.visible = false
 	state = State.PLAYING
+	AudioSynth.set_context("stage_alt", stage_id)
 	hud.show_wave_banner("БЕСКОНЕЧНЫЙ РЕЖИМ! ХТОНЬ БЕЗ ГРАНИЦ!")
 
 func _on_reroll_requested() -> void:

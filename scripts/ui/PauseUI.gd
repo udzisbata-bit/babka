@@ -7,6 +7,7 @@ signal resume_pressed
 signal quit_pressed
 
 var btn_music: Button
+var btn_track: Button
 var btn_sfx: Button
 
 func _ready() -> void:
@@ -19,6 +20,12 @@ func _ready() -> void:
 	, 19)
 	vb.add_child(btn_music)
 
+	btn_track = SovietTheme.make_button("", "secondary", func():
+		AudioSynth.cycle_track()
+		refresh_labels()
+	, 15)
+	vb.add_child(btn_track)
+
 	btn_sfx = SovietTheme.make_button("", "secondary", func():
 		GameState.set_sfx_enabled(not GameState.sfx_enabled)
 		refresh_labels()
@@ -28,5 +35,6 @@ func _ready() -> void:
 	vb.add_child(SovietTheme.make_button("ЗАВЕРШИТЬ ЗАБЕГ", "secondary", func(): quit_pressed.emit(), 19))
 
 func refresh_labels() -> void:
-	btn_music.text = "ПОСТ-ПАНК МУЗЫКА: %s" % ("ВКЛ" if GameState.music_enabled else "ВЫКЛ")
+	btn_music.text = "МУЗЫКА: %s" % ("ВКЛ" if GameState.music_enabled else "ВЫКЛ")
+	btn_track.text = "♪ ТРЕК: %s" % AudioSynth.get_track_label().to_upper()
 	btn_sfx.text = "ЗВУКИ БОЯ: %s" % ("ВКЛ" if GameState.sfx_enabled else "ВЫКЛ")
