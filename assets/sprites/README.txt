@@ -15,6 +15,16 @@
 Фон: assets/bg/courtyard.jpg — закатный двор панелек.
 Если файла нет — рисуется старый процедурный двор (CourtyardBg).
 
+
+КУКОЛЬНАЯ АНИМАЦИЯ (папка parts/):
+[v] parts/babka_head.png   — голова (332x332)
+[v] parts/babka_torso.png  — торс (348x480)
+[v] parts/babka_arm.png    — рука (156x321; для правой зеркалится)
+[v] parts/babka_leg_l.png  — левая нога (148x271)
+[v] parts/babka_leg_r.png  — правая нога (157x259)
+Баба Зина анимируется по частям (PlayerBabka._draw_puppet): ноги/руки качаются по фазе шага,
+при взмахе скалки руки вскидываются. Если файлов parts/ нет — берётся цельный babka.png.
+
 Как добавить в Godot:
 1. Положи PNG в эту папку: poslednyaya_pyatiletka/assets/sprites/
 2. Переключись в окно Godot на секунду — он сам импортирует.

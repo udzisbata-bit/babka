@@ -185,9 +185,11 @@ func _draw() -> void:
 	draw_circle(Vector2(0.0, 22.0), 19.0, Color(0.03, 0.02, 0.05, 0.55))
 
 	var babka_tex := SpriteCache.get_tex("babka.png")
-	if babka_tex != null:
-		var mod := Color(1.8, 1.7, 1.7, blink_alpha) if hit_flash > 0.0 else Color(1, 1, 1, blink_alpha)
-		SpriteCache.draw_fitted(self, babka_tex, Vector2(0.0, bob), Vector2(68.0, 68.0), mod, flip_x)
+	var babka_mod := Color(1.8, 1.7, 1.7, blink_alpha) if hit_flash > 0.0 else Color(1, 1, 1, blink_alpha)
+	if _has_puppet_parts():
+		_draw_puppet(bob, babka_mod, flip_x)
+	elif babka_tex != null:
+		SpriteCache.draw_fitted(self, babka_tex, Vector2(0.0, bob), Vector2(68.0, 68.0), babka_mod, flip_x)
 	else:
 		# Валенки / ноги
 		draw_circle(Vector2(-6.5, 16.0 + stride * 0.4), 5.4, Color(0.24, 0.20, 0.20, blink_alpha))
@@ -246,3 +248,80 @@ func _draw() -> void:
 	var hp_col := Color(0.90, 0.20, 0.18, 1.0) if hp_frac > 0.3 else Color(1.0, 0.42, 0.12, 1.0)
 	draw_rect(Rect2(Vector2(-bw * 0.5, 29.0), Vector2(bw * hp_frac, 6.5)), hp_col, true)
 	draw_rect(Rect2(Vector2(-bw * 0.5, 29.0), Vector2(bw, 6.5)), Color(0.96, 0.92, 0.85, 0.45), false, 1.2)
+
+
+# ================= Кукольная анимация из частей (assets/sprites/parts/) =================
+# Части Бабы Зины (из листа-развёртки): голова, торс, рука (одна, вторая зеркалится), ноги.
+# Если файлов частей нет — используется цельный babka.png, а без него — векторная отрисовка.
+
+const PUPPET_K := 68.0 / 960.0                    # 960 px листа -> 68 px на экране
+const PUPPET_CENTER := Vector2(601.0, 501.5)      # центр сборки на листе
+const PUPPET_FILES := {
+	"head": "parts/babka_head.png",
+	"torso": "parts/babka_torso.png",
+	"arm": "parts/babka_arm.png",
+	"leg_l": "parts/babka_leg_l.png",
+	"leg_r": "parts/babka_leg_r.png",
+}
+const PUPPET_PIVOT := {
+	"head": Vector2(190.0, 300.0),
+	"torso": Vector2(174.0, 450.0),
+	"arm": Vector2(100.0, 18.0),
+	"leg_l": Vector2(97.0, 14.0),
+	"leg_r": Vector2(50.0, 14.0),
+}
+const PUPPET_ANCHOR := {
+	"head": Vector2(683.0, 322.0),
+	"torso": Vector2(649.0, 702.0),
+	"arm_l": Vector2(450.0, 285.0),
+	"arm_r": Vector2(848.0, 285.0),
+	"leg_l": Vector2(594.0, 725.0),
+	"leg_r": Vector2(703.0, 722.0),
+}
+
+var _puppet_parts: Dictionary = {}
+var _puppet_checked: bool = false
+
+func _has_puppet_parts() -> bool:
+	if not _puppet_checked:
+		_puppet_checked = true
+		var ok := true
+		for key in PUPPET_FILES.keys():
+			var tex := SpriteCache.get_tex(String(PUPPET_FILES[key]))
+			if tex == null:
+				ok = false
+				break
+			_puppet_parts[key] = tex
+		if not ok:
+			_puppet_parts.clear()
+	return not _puppet_parts.is_empty()
+
+func _draw_puppet(bob: float, mod: Color, flip_x: bool) -> void:
+	# Процедурная анимация: ноги и руки качаются по фазе шага, при взмахе скалки руки вскидываются
+	var m: float = -1.0 if flip_x else 1.0
+	var sw: float = sin(walk_phase)
+	var moving: bool = is_moving
+	var amp_leg: float = 0.50 if moving else 0.05
+	var amp_arm: float = 0.30 if moving else 0.06
+	var attack: float = 1.0 if weapons.skalka_slash_timer > 0.0 else 0.0
+	var ang := {
+		"leg_l": sw * amp_leg,
+		"leg_r": -sw * amp_leg,
+		"arm_l": sw * amp_arm + 0.55 * attack,
+		"arm_r": -sw * amp_arm - 0.55 * attack,
+		"torso": sw * 0.035 if moving else 0.0,
+		"head": -sw * 0.05 if moving else 0.0,
+	}
+	var order := ["leg_l", "leg_r", "arm_r", "arm_l", "torso", "head"]
+	for name in order:
+		var tex_key: String = "arm" if String(name).begins_with("arm") else String(name)
+		var tex: Texture2D = _puppet_parts[tex_key]
+		var pivot: Vector2 = PUPPET_PIVOT[tex_key]
+		var anchor: Vector2 = PUPPET_ANCHOR[name]
+		var pos := Vector2(m * (anchor.x - PUPPET_CENTER.x) * PUPPET_K, (anchor.y - PUPPET_CENTER.y) * PUPPET_K + bob)
+		var sx: float = PUPPET_K * m
+		if String(name) == "arm_r":
+			sx = -sx
+		draw_set_transform(pos, float(ang[name]), Vector2(sx, PUPPET_K))
+		draw_texture_rect(tex, Rect2(-pivot.x, -pivot.y, float(tex.get_width()), float(tex.get_height())), false, mod)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
