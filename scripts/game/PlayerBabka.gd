@@ -54,13 +54,17 @@ func recalc_stats() -> void:
 	var meta_dmg := GameState.get_meta_level("dmg")
 	var meta_spd := GameState.get_meta_level("spd")
 	var meta_armor := GameState.get_meta_level("armor")
+	var base_b := GameState.get_base_bonuses()
 
-	max_hp = (100.0 + float(passive_levels["telogreika"]) * 25.0) * (1.0 + float(meta_hp) * 0.15)
-	move_speed = base_speed * (1.0 + float(passive_levels["valenki"]) * 0.12) * (1.0 + float(meta_spd) * 0.06)
-	cooldown_mult = maxf(0.45, 1.0 - float(passive_levels["nit"]) * 0.10)
-	damage_mult = (1.0 + float(passive_levels["kipyatilnik"]) * 0.15) * (1.0 + float(glasses_found_run) * 0.10) * (1.0 + float(meta_dmg) * 0.10)
-	armor = float(meta_armor) * 1.5
-	pickup_radius = 95.0 * (1.0 + float(passive_levels["magnit"]) * 0.35)
+	max_hp = (100.0 + float(passive_levels["telogreika"]) * 25.0 + float(base_b.get("max_hp", 0.0))) * (1.0 + float(meta_hp) * 0.15)
+	move_speed = base_speed * (1.0 + float(passive_levels["valenki"]) * 0.12) * (1.0 + float(meta_spd) * 0.06 + float(base_b.get("speed_pct", 0.0)))
+	cooldown_mult = maxf(0.40, (1.0 - float(passive_levels["nit"]) * 0.10) * (1.0 - float(base_b.get("cdr_pct", 0.0))))
+	damage_mult = (1.0 + float(passive_levels["kipyatilnik"]) * 0.15) * (1.0 + float(glasses_found_run) * 0.10) * (1.0 + float(meta_dmg) * 0.10 + float(base_b.get("dmg_pct", 0.0)))
+	armor = float(meta_armor) * 1.5 + float(base_b.get("armor", 0.0))
+	pickup_radius = 95.0 * (1.0 + float(passive_levels["magnit"]) * 0.35 + float(base_b.get("pickup_pct", 0.0)))
+
+func get_heal_mult() -> float:
+	return 1.0 + float(GameState.get_base_bonuses().get("heal_pct", 0.0))
 
 # ================= Единая система баффов и множителей (GameData.BUFFS) =================
 

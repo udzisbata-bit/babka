@@ -2,7 +2,7 @@ class_name StagesData
 extends RefCounted
 
 ## Конфигурация этапов (режимов игры) и сюжетных катсцен.
-## Чтобы добавить новый этап — допишите 1 словарь в STAGES (и при желании катсцену в CUTSCENES).
+## Цикл: Двор панелек (ночь) -> Дорога на Сабес (рассвет) -> Дом, Кот Барсик и чай -> Следующий день!
 
 const STAGES := [
 	{
@@ -17,6 +17,7 @@ const STAGES := [
 		"boss_id": "upyr_boss",
 		"boss_time": 180.0,
 		"next_stage": "sunset_road",
+		"is_cycle_finale": false,
 		"intro_cutscene": "intro_courtyard",
 		"outro_cutscene": "outro_courtyard",
 		"wave_banners": [
@@ -43,8 +44,9 @@ const STAGES := [
 		"boss_id": "leshiy",
 		"target_distance": 1200.0,
 		"next_stage": "",
+		"is_cycle_finale": true,
 		"intro_cutscene": "intro_road",
-		"outro_cutscene": "outro_road",
+		"outro_cutscene": "outro_home_cat",
 		"wave_banners": [
 			"",
 			"ДОРОЖКА 1: ВПЕРЁД НА САБЕС — ЛОВИ ВРАТА x2!",
@@ -61,11 +63,12 @@ const CUTSCENE_TITLES := {
 	"intro_courtyard": "ГЛАВА 1 • НОЧНОЙ ВЫХОД НА САБЕС",
 	"outro_courtyard": "ГЛАВА 1 • ДВОР ЗАЧИЩЕН",
 	"intro_road": "ГЛАВА 2 • ДОРОГА НА САБЕС (РАССВЕТ)",
+	"outro_home_cat": "ДОМ • КОТ БАРСИК И ЧАЙ",
 	"outro_road": "ГЛАВА 2 • САБЕС РАЗОГНАН"
 }
 
-## Сюжетные катсцены: массив слайдов {speaker, text, bg, portrait, tint}.
-## Если положить рисовку в assets/bg/ или assets/sprites/ — она подхватится автоматически.
+## Сюжетные катсцены: массив слайдов {speaker, text, bg, portrait, tint, home_scene}.
+## Если положить рисовку (в т.ч. cat.png) в assets/bg/ или assets/sprites/ — она подхватится автоматически.
 const CUTSCENES := {
 	"intro_courtyard": [
 		{
@@ -111,6 +114,28 @@ const CUTSCENES := {
 			"speaker": "БАБА ЗИНА",
 			"text": "Ни один чёрт не доберётся до шабаша раньше Бабы Зины. Погнали по трассе!",
 			"bg": "courtyard.jpg", "portrait": "babka_walk_0.png", "tint": Color(0.26, 0.14, 0.06, 1.0)
+		}
+	],
+	"outro_home_cat": [
+		{
+			"speaker": "БАБА ЗИНА",
+			"text": "Добралась домой под утро — живая и с полными сумками талонов! Ну что, Барсик, герой твоей миски вернулся!",
+			"bg": "courtyard.jpg", "portrait": "home_pair", "home_scene": true, "tint": Color(0.22, 0.13, 0.08, 1.0)
+		},
+		{
+			"speaker": "КОТ БАРСИК",
+			"text": "Мяу-р-р! Хозяюшка, давай скорее миску с рыбой и сметаной — я чуть с голоду не пропал, пока ты свой Сабес разгоняла!",
+			"bg": "courtyard.jpg", "portrait": "cat", "home_scene": true, "tint": Color(0.26, 0.15, 0.07, 1.0)
+		},
+		{
+			"speaker": "БАБА ЗИНА",
+			"text": "Кот наелся, мурчит как трактор, я пью чаёк с мандаринками и кайфую. Вот ради этого и стоило навести порядок!",
+			"bg": "courtyard.jpg", "portrait": "babka_walk_1.png", "home_scene": true, "tint": Color(0.24, 0.14, 0.08, 1.0)
+		},
+		{
+			"speaker": "КОТ БАРСИК",
+			"text": "Мяу! На улице уже снова смеркается — миска пустая, а под окнами опять шуршит нечисть на новый Сабес. Готовь скалку, хозяюшка!",
+			"bg": "courtyard.jpg", "portrait": "home_pair", "home_scene": true, "tint": Color(0.14, 0.08, 0.16, 1.0)
 		}
 	],
 	"outro_road": [

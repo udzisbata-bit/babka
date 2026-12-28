@@ -12,7 +12,8 @@ var list_box: VBoxContainer
 
 func _ready() -> void:
 	var vb := SovietTheme.setup_modal(self, "★ ЭТАПЫ И СЮЖЕТ ★", 488, SovietTheme.COL_GOLD, 0.88, SovietTheme.COL_GOLD, 23, 10)
-	vb.add_child(SovietTheme.make_label("Пройди 1-й этап, чтобы открыть дорогу на Сабес и 2-ю главу!", 13, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))
+	var hint := "Пройди 1-й этап, чтобы открыть дорогу на Сабес и 2-ю главу!" if GameState.story_day <= 1 else "Текущий цикл: ДЕНЬ %d • после 2-го этапа — домой к Коту Барсику!" % GameState.story_day
+	vb.add_child(SovietTheme.make_label(hint, 13, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 500)
@@ -36,7 +37,7 @@ func refresh() -> void:
 		var stage_id := String(st["id"])
 		var unlocked := GameState.is_stage_unlocked(stage_id)
 		var next_id := String(st.get("next_stage", ""))
-		var cleared := next_id != "" and GameState.is_stage_unlocked(next_id)
+		var cleared := (next_id != "" and GameState.is_stage_unlocked(next_id)) or (bool(st.get("is_cycle_finale", false)) and GameState.max_day_reached >= 2)
 		var accent: Color = st.get("accent", SovietTheme.COL_CRIMSON) if unlocked else Color(0.38, 0.36, 0.42, 0.8)
 		var card := SovietTheme.make_card(accent, Color(0.16, 0.14, 0.19, 0.96) if unlocked else Color(0.13, 0.12, 0.16, 0.92), 2, 10, 12)
 		list_box.add_child(card)

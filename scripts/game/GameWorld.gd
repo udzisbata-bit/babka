@@ -55,6 +55,7 @@ func _ready() -> void:
 	stage_cfg = StagesData.get_stage(stage_id)
 	stage_mode = StageMode.create(stage_cfg)
 	max_revives_run = MAX_REVIVES + GameState.get_meta_level("revive")
+	upgrades.free_rerolls += int(GameState.get_base_bonuses().get("bonus_rerolls", 0))
 
 	_build_world()
 	_build_ui()
@@ -64,7 +65,10 @@ func _ready() -> void:
 	MonetizationManager.ad_started.connect(_on_ad_started)
 	MonetizationManager.ad_finished.connect(_on_ad_finished)
 	GameState.achievement_unlocked.connect(_on_achievement_unlocked)
-	hud.show_wave_banner(String(stage_cfg.get("wave_banners", ["", "В БОЙ!"])[1]))
+	var first_banner := String(stage_cfg.get("wave_banners", ["", "В БОЙ!"])[1])
+	if GameState.story_day > 1:
+		first_banner = "ДЕНЬ %d • %s" % [GameState.story_day, first_banner]
+	hud.show_wave_banner(first_banner)
 
 func _exit_tree() -> void:
 	for pair in [[MonetizationManager.ad_started, _on_ad_started], [MonetizationManager.ad_finished, _on_ad_finished], [GameState.achievement_unlocked, _on_achievement_unlocked]]:
@@ -325,11 +329,17 @@ func _on_enemy_died(e: Enemy) -> void:
 		_trigger_game_over(true)
 
 func _calc_free_chests(victory: bool) -> int:
-	var base := 1 + int(elapsed / 40.0) + int(kills / 20) + (2 if victory else 0)
-	return maxi(3 if victory else 1, base)
+	var base_b := GameState.get_base_bonuses()
+	var extra := int(base_b.get("bonus_chests", 0)) + maxi(0, GameState.story_day - 1)
+	var base := 1 + int(elapsed / 40.0) + int(kills / 20) + (2 if victory else 0) + extra
+	return maxi((3 if victory else 1) + extra, base)
 
 func _calc_chest_gold(chests: int, victory: bool) -> int:
 	return 1 if (victory or chests >= 5) else 0
+
+func _display_stage_title() -> String:
+	var t := String(stage_cfg.get("title", ""))
+	return "%s • День %d" % [t, GameState.story_day] if GameState.story_day > 1 else t
 
 func _trigger_game_over(victory: bool) -> void:
 	state = State.VICTORY if victory else State.GAME_OVER
@@ -347,8 +357,9 @@ func _trigger_game_over(victory: bool) -> void:
 func _refresh_game_over_screen() -> void:
 	game_over_ui.update_screen(
 		last_victory,
-		String(stage_cfg.get("title", "")),
+		_display_stage_title(),
 		String(stage_cfg.get("next_stage", "")),
+		bool(stage_cfg.get("is_cycle_finale", false)),
 		elapsed,
 		kills,
 		upgrades.level,
@@ -365,7 +376,8 @@ func _claim_rewards() -> void:
 	if rewards_claimed:
 		return
 	rewards_claimed = true
-	var total := run_talony + run_chests * CHEST_TALON_VALUE
+	var raw_total := run_talony + run_chests * CHEST_TALON_VALUE
+	var total := int(round(float(raw_total) * GameState.get_talon_bonus_mult()))
 	if total > 0:
 		GameState.add_talony(total)
 	if run_chest_gold > 0:
@@ -415,7 +427,8 @@ func _on_next_stage() -> void:
 	_claim_rewards()
 	var next_id := String(stage_cfg.get("next_stage", ""))
 	var outro_id := String(stage_cfg.get("outro_cutscene", ""))
-	var act := "next_stage" if next_id != "" else "outro_only"
+	var is_cycle := bool(stage_cfg.get("is_cycle_finale", false))
+	var act := "next_day" if is_cycle else ("next_stage" if next_id != "" else "outro_only")
 	exit_to_menu.emit({"action": act, "stage_id": next_id, "cutscene": outro_id})
 
 func _on_continue_endless() -> void:

@@ -114,7 +114,7 @@ func apply_pickup(p: Pickup, world: GameWorld) -> void:
 		return
 
 	if cfg.has("heal_frac"):
-		var heal_amt := world.player.max_hp * float(cfg["heal_frac"])
+		var heal_amt := world.player.max_hp * float(cfg["heal_frac"]) * world.player.get_heal_mult()
 		world.player.hp = minf(world.player.max_hp, world.player.hp + heal_amt)
 		world.fx.spawn_damage_text(p.global_position, heal_amt, false, "+%d HP" % int(heal_amt))
 
@@ -143,7 +143,7 @@ func on_chest_broken(c: WorldChest, world: GameWorld) -> void:
 	world.spawn_pickup("talon", pos + Vector2(14.0, -10.0), chest_tal)
 	var pool := GameData.RARE_BUFF_POOL
 	world.spawn_pickup(pool[randi() % pool.size()], pos + Vector2(-14.0, 10.0), 35)
-	world.player.hp = minf(world.player.max_hp, world.player.hp + 15.0)
+	world.player.hp = minf(world.player.max_hp, world.player.hp + 15.0 * world.player.get_heal_mult())
 
 	world.hud.show_wave_banner("СУНДУК РАЗБИТ! +%d ТАЛОНОВ И БОНУС!" % chest_tal)
 	if GameState.total_chests >= 5:

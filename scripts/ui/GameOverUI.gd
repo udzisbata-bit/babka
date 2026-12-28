@@ -37,7 +37,7 @@ func _ready() -> void:
 	for b in [btn_next_stage, btn_endless, btn_revive_ad, btn_revive_gold, btn_double, btn_finish]:
 		vb.add_child(b)
 
-func update_screen(victory: bool, stage_title: String, next_stage_id: String, elapsed: float, kills: int, level: int, run_talony: int, free_chests: int, chest_talony: int, chest_gold: int, revives_used: int, max_revives: int, doubled: bool) -> void:
+func update_screen(victory: bool, stage_title: String, next_stage_id: String, is_cycle_finale: bool, elapsed: float, kills: int, level: int, run_talony: int, free_chests: int, chest_talony: int, chest_gold: int, revives_used: int, max_revives: int, doubled: bool) -> void:
 	if victory:
 		lbl_title.text = "★ ЭТАП ПРОЙДЕН! ★"
 		lbl_title.add_theme_color_override("font_color", SovietTheme.COL_GOLD)
@@ -52,7 +52,9 @@ func update_screen(victory: bool, stage_title: String, next_stage_id: String, el
 		stage_title, GameState.format_time(elapsed), kills, level, run_talony, free_chests, chest_talony, gold_str, total_talony, double_badge
 	]
 
-	if victory and next_stage_id == "":
+	if victory and is_cycle_finale:
+		btn_next_stage.text = "ДОМОЙ К КОТУ (ДЕНЬ %d →) →" % (GameState.story_day + 1)
+	elif victory and next_stage_id == "":
 		btn_next_stage.text = "СМОТРЕТЬ ФИНАЛ ИСТОРИИ →"
 	else:
 		btn_next_stage.text = "ДАЛЬШЕ ПО СЮЖЕТУ →"

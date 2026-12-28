@@ -8,11 +8,13 @@ const BABKA_PORTRAIT := "babka_walk_3.png"
 
 signal play_pressed
 signal stages_pressed
+signal base_pressed
 signal kiosk_pressed
 signal shop_pressed
 signal achievements_pressed
 
 var lbl_stats: Label
+var btn_play: Button
 var btn_ach: Button
 var btn_music: Button
 var portrait_slot: Control
@@ -33,48 +35,52 @@ func _build_ui() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 24)
 	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 22)
-	margin.add_theme_constant_override("margin_bottom", 20)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
 
-	var vb := SovietTheme.make_vbox(10)
+	var vb := SovietTheme.make_vbox(8)
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	margin.add_child(vb)
 
-	vb.add_child(SovietTheme.make_label("★  СОВЕТСКОЕ АНИМЕ • ПОСТ-ПАНК ВЫЖИВАНИЕ  ★", 13, SovietTheme.COL_GOLD, true))
-	vb.add_child(SovietTheme.make_label("ПОСЛЕДНЯЯ\nПЯТИЛЕТКА", 40, SovietTheme.COL_CREAM, true))
-	vb.add_child(SovietTheme.make_label("Баба Зина против хтонической славянской нечисти", 15, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))
+	vb.add_child(SovietTheme.make_label("★  СОВЕТСКОЕ АНИМЕ • ПОСТ-ПАНК ВЫЖИВАНИЕ  ★", 12, SovietTheme.COL_GOLD, true))
+	vb.add_child(SovietTheme.make_label("ПОСЛЕДНЯЯ\nПЯТИЛЕТКА", 38, SovietTheme.COL_CREAM, true))
+	vb.add_child(SovietTheme.make_label("Баба Зина против хтонической славянской нечисти", 14, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))
 
 	portrait_slot = Control.new()
-	portrait_slot.custom_minimum_size = Vector2(0, 128)
+	portrait_slot.custom_minimum_size = Vector2(0, 114)
 	vb.add_child(portrait_slot)
 
-	var stats_panel := SovietTheme.make_card(Color(0.68, 0.18, 0.18, 0.85), Color(0.12, 0.10, 0.14, 0.88), 2, 10, 10)
-	lbl_stats = SovietTheme.make_label("", 15, SovietTheme.COL_CREAM, true)
+	var stats_panel := SovietTheme.make_card(Color(0.68, 0.18, 0.18, 0.85), Color(0.12, 0.10, 0.14, 0.88), 2, 10, 8)
+	lbl_stats = SovietTheme.make_label("", 14, SovietTheme.COL_CREAM, true)
 	stats_panel.add_child(lbl_stats)
 	vb.add_child(stats_panel)
 
-	vb.add_child(SovietTheme.make_button("В БОЙ — ДВОР ПАНЕЛЕК", "primary", func(): play_pressed.emit(), 23))
-	vb.add_child(SovietTheme.make_button("ЭТАПЫ И СЮЖЕТ (АРЕНА / ТРАССА)", "gold", func(): stages_pressed.emit(), 18))
-	vb.add_child(SovietTheme.make_button("КИОСК — УЛУЧШЕНИЯ БАБКИ", "gold", func(): kiosk_pressed.emit(), 19))
+	btn_play = SovietTheme.make_button("В БОЙ — ДВОР ПАНЕЛЕК", "primary", func(): play_pressed.emit(), 22)
+	vb.add_child(btn_play)
+	vb.add_child(SovietTheme.make_button("КВАРТИРА И ДАЧА (БАЗА)", "gold", func(): base_pressed.emit(), 18))
+	vb.add_child(SovietTheme.make_button("ЭТАПЫ И СЮЖЕТ (АРЕНА / ТРАССА)", "gold", func(): stages_pressed.emit(), 17))
+	vb.add_child(SovietTheme.make_button("КИОСК — УЛУЧШЕНИЯ БАБКИ", "secondary", func(): kiosk_pressed.emit(), 17))
 
-	btn_ach = SovietTheme.make_button("", "secondary", func(): achievements_pressed.emit(), 17)
+	btn_ach = SovietTheme.make_button("", "secondary", func(): achievements_pressed.emit(), 16)
 	vb.add_child(btn_ach)
-	vb.add_child(SovietTheme.make_button("ДОНАТ-ЛАРЁК (ТЕСТ)", "secondary", func(): shop_pressed.emit(), 17))
+	vb.add_child(SovietTheme.make_button("ДОНАТ-ЛАРЁК (ТЕСТ)", "secondary", func(): shop_pressed.emit(), 15))
 	btn_music = SovietTheme.make_button("", "secondary", func():
 		AudioSynth.cycle_track()
 		refresh_stats()
 	, 14)
 	vb.add_child(btn_music)
 
-	vb.add_child(SovietTheme.make_label("v0.5.1 • 5 музыкальных тем • Сюжет и катсцены • Трасса x2/x3 • Теневые клоны", 12, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))
+	vb.add_child(SovietTheme.make_label("v0.6 • Цикл дней и Кот Барсик • Квартира и Дача • Комикс-катсцены", 11, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))
 
 func refresh_stats() -> void:
 	if lbl_stats == null:
 		return
-	lbl_stats.text = "Талоны: %d   •   Золотые: %d\nРекорд: %s   •   Макс. хтони: %d" % [
-		GameState.talony, GameState.gold_talony, GameState.format_time(GameState.best_time), GameState.best_kills
+	lbl_stats.text = "ДЕНЬ %d  •  Талоны: %d  •  Золотые: %d\nБаза: Ур. %d  •  Рекорд: %s  •  Хтонь: %d" % [
+		GameState.story_day, GameState.talony, GameState.gold_talony, GameState.get_base_total_level(), GameState.format_time(GameState.best_time), GameState.best_kills
 	]
+	if btn_play != null:
+		btn_play.text = "В БОЙ — ДЕНЬ %d (ДВОР)" % GameState.story_day if GameState.story_day > 1 else "В БОЙ — ДВОР ПАНЕЛЕК"
 	if btn_ach != null:
 		btn_ach.text = "ДОСКА ПОЧЁТА (%d / %d)" % [GameState.get_unlocked_count(), GameData.ACHIEVEMENTS.size()]
 	if btn_music != null:
@@ -107,7 +113,7 @@ func _draw_portrait(sz: Vector2) -> void:
 	if tex == null or portrait_slot == null or portrait_slot.size.y <= 1.0:
 		return
 	var bob := sin(time_acc * 2.4) * 4.0
-	var h := minf(portrait_slot.size.y * 0.98, sz.y * 0.24)
+	var h := minf(portrait_slot.size.y * 0.98, sz.y * 0.22)
 	var target := Vector2(h * 380.0 / 460.0, h)
 	var p := Vector2(portrait_slot.global_position.x + portrait_slot.size.x * 0.5, portrait_slot.global_position.y + portrait_slot.size.y * 0.5 + bob)
 	draw_circle(p + Vector2(0.0, target.y * 0.10), target.x * 0.62, Color(0.98, 0.72, 0.30, 0.14))

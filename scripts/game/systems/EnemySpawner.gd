@@ -15,8 +15,10 @@ func get_threat_multiplier(elapsed: float, level: int, kills: int) -> float:
 	var time_threat := (elapsed / 42.0) * 0.34 + pow(elapsed / 120.0, 1.32) * 0.45
 	var level_threat := float(level - 1) * 0.16
 	var meta_threat := float(GameState.get_total_meta_levels()) * 0.08
+	var base_threat := float(GameState.get_base_total_level()) * 0.03
+	var day_threat := float(maxi(0, GameState.story_day - 1)) * 0.30
 	var kill_threat := minf(1.25, float(kills) * 0.0032)
-	return 1.0 + time_threat + level_threat + meta_threat + kill_threat
+	return 1.0 + time_threat + level_threat + meta_threat + base_threat + day_threat + kill_threat
 
 func update(delta: float, world: GameWorld) -> void:
 	var cfg := world.stage_cfg

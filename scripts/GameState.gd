@@ -1,6 +1,6 @@
 extends Node
 
-## Глобальное состояние, сохранение прогресса, талоны, ачивки и открытые этапы.
+## Глобальное состояние, сохранение прогресса, талоны, дни цикла, база (Квартира/Дача), ачивки и открытые этапы.
 
 signal changed
 signal achievement_unlocked(ach_id: String, title: String, reward: int)
@@ -14,6 +14,8 @@ var best_kills: int = 0
 var total_runs: int = 0
 var total_glasses: int = 0
 var total_chests: int = 0
+var story_day: int = 1
+var max_day_reached: int = 1
 
 var vip_no_ads: bool = false
 var music_enabled: bool = true
@@ -32,8 +34,44 @@ var meta_upgrades: Dictionary = {
 	"revive": 0
 }
 
+var base_levels: Dictionary = {
+	"kitchen": 1
+}
+
 func _ready() -> void:
 	load_game()
+
+func advance_story_day() -> void:
+	story_day += 1
+	max_day_reached = maxi(max_day_reached, story_day)
+	save_game()
+	changed.emit()
+
+func get_base_level(building_id: String) -> int:
+	return int(base_levels.get(building_id, 0))
+
+func get_base_upgrade_cost(building_id: String) -> int:
+	return BaseData.get_upgrade_cost(building_id, get_base_level(building_id))
+
+func can_upgrade_base(building_id: String) -> bool:
+	var cost := get_base_upgrade_cost(building_id)
+	return cost > 0 and talony >= cost
+
+func upgrade_base(building_id: String) -> bool:
+	var cost := get_base_upgrade_cost(building_id)
+	if cost <= 0 or talony < cost:
+		return false
+	talony -= cost
+	base_levels[building_id] = get_base_level(building_id) + 1
+	save_game()
+	changed.emit()
+	return true
+
+func get_base_bonuses() -> Dictionary:
+	return BaseData.compute_bonuses(base_levels)
+
+func get_base_total_level() -> int:
+	return BaseData.get_total_levels(base_levels)
 
 func unlock_achievement(ach_id: String) -> bool:
 	if bool(unlocked_achievements.get(ach_id, false)):
@@ -100,7 +138,8 @@ func reset_meta_upgrades() -> int:
 	return refund
 
 func get_talon_bonus_mult() -> float:
-	return 1.0 + float(get_meta_level("greed")) * 0.12
+	var base_b := get_base_bonuses()
+	return 1.0 + float(get_meta_level("greed")) * 0.12 + float(base_b.get("talony_pct", 0.0))
 
 func add_talony(amount: int) -> void:
 	talony = maxi(0, talony + amount)
@@ -164,13 +203,16 @@ func save_game() -> void:
 		"total_runs": total_runs,
 		"total_glasses": total_glasses,
 		"total_chests": total_chests,
+		"story_day": story_day,
+		"max_day_reached": max_day_reached,
 		"vip_no_ads": vip_no_ads,
 		"music_enabled": music_enabled,
 		"music_track": music_track,
 		"sfx_enabled": sfx_enabled,
 		"unlocked_achievements": unlocked_achievements,
 		"unlocked_stages": unlocked_stages,
-		"meta_upgrades": meta_upgrades
+		"meta_upgrades": meta_upgrades,
+		"base_levels": base_levels
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
@@ -195,6 +237,8 @@ func load_game() -> void:
 	total_runs = int(data.get("total_runs", 0))
 	total_glasses = int(data.get("total_glasses", 0))
 	total_chests = int(data.get("total_chests", 0))
+	story_day = maxi(1, int(data.get("story_day", 1)))
+	max_day_reached = maxi(story_day, int(data.get("max_day_reached", 1)))
 	vip_no_ads = bool(data.get("vip_no_ads", false))
 	music_enabled = bool(data.get("music_enabled", true))
 	music_track = String(data.get("music_track", "auto"))
@@ -206,6 +250,9 @@ func load_game() -> void:
 	if typeof(data.get("meta_upgrades")) == TYPE_DICTIONARY:
 		for k in (data["meta_upgrades"] as Dictionary).keys():
 			meta_upgrades[k] = int(data["meta_upgrades"][k])
+	if typeof(data.get("base_levels")) == TYPE_DICTIONARY:
+		for k in (data["base_levels"] as Dictionary).keys():
+			base_levels[k] = int(data["base_levels"][k])
 
 static func format_time(sec: float) -> String:
 	var total := maxi(0, int(sec))
