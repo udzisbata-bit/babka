@@ -50,8 +50,10 @@ func advance_story_day() -> void:
 func get_base_level(building_id: String) -> int:
 	return int(base_levels.get(building_id, 0))
 
-func get_base_upgrade_cost(building_id: String) -> int:
-	return BaseData.get_upgrade_cost(building_id, get_base_level(building_id))
+func get_base_upgrade_cost(building_id: String, current_level: int = -1) -> int:
+	if current_level < 0:
+		current_level = get_base_level(building_id)
+	return BaseData.get_upgrade_cost(building_id, current_level)
 
 func can_upgrade_base(building_id: String) -> bool:
 	var cost := get_base_upgrade_cost(building_id)
