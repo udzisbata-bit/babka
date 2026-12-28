@@ -14,6 +14,7 @@ var _target_stage_id: String = ""
 var _is_locked: bool = false
 
 var stage_area: Control
+var _text_size: int = 17
 var lbl_header: Label
 var lbl_speaker: Label
 var lbl_counter: Label
@@ -25,6 +26,50 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = SovietTheme.get_theme()
 	_build_ui()
+	_fit_slide_text()
+
+## Подгоняет плашку под ширину экрана: текст всегда целиком виден над кнопкой,
+## заголовок главы не рассыпается на короткие строки.
+func _fit_slide_text() -> void:
+	if lbl_text == null:
+		return
+	var vp := get_viewport_rect().size
+	var w := clampf(vp.x - 110.0, 250.0, 720.0)
+	lbl_text.custom_minimum_size.x = w
+	var size := 17
+	var h := _wrapped_height(lbl_text.text, w, size)
+	if h > 188.0:
+		size = 15
+		h = _wrapped_height(lbl_text.text, w, size)
+	if size != _text_size:
+		_text_size = size
+		lbl_text.add_theme_font_size_override("font_size", size)
+	lbl_text.custom_minimum_size.y = clampf(h + 8.0, 44.0, 260.0)
+	if lbl_header != null:
+		lbl_header.custom_minimum_size.x = maxf(140.0, w - 60.0)
+	if btn_close != null:
+		btn_close.custom_minimum_size = Vector2(48.0, 48.0)
+
+## Высота текста с учётом переноса слов (Font.get_string_size сам строки не переносит).
+func _wrapped_height(text: String, max_w: float, size: int) -> float:
+	var f := SovietTheme.get_font()
+	var line_h: float = float(f.get_height(size)) * 1.28
+	var lines := 0
+	for raw in String(text).split("\n"):
+		var line := ""
+		for word in String(raw).split(" "):
+			var test := (line + " " + word) if line != "" else word
+			if line != "" and f.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_w:
+				lines += 1
+				line = word
+			else:
+				line = test
+		lines += 1
+	return float(lines) * line_h
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and visible:
+		_fit_slide_text()
 
 func _build_ui() -> void:
 	var margin := MarginContainer.new()
@@ -43,16 +88,17 @@ func _build_ui() -> void:
 	# Верхняя панель: название главы + крестик «✕» справа
 	var top_bar := SovietTheme.make_hbox(10)
 	top_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vb.add_child(top_bar)
 
-	var header_card := SovietTheme.make_card(SovietTheme.COL_GOLD, Color(0.08, 0.06, 0.11, 0.90), 2, 8, 10)
+	var header_card := SovietTheme.make_card(SovietTheme.COL_GOLD, Color(0.08, 0.06, 0.11, 0.90), 2, 8, 8)
 	header_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_header = SovietTheme.make_label("СЮЖЕТ", 15, SovietTheme.COL_GOLD, true, HORIZONTAL_ALIGNMENT_CENTER, true)
+	lbl_header = SovietTheme.make_label("СЮЖЕТ", 13, SovietTheme.COL_GOLD, true, HORIZONTAL_ALIGNMENT_CENTER, true)
 	header_card.add_child(lbl_header)
 	top_bar.add_child(header_card)
 
-	btn_close = SovietTheme.make_button("✕", "secondary", _close, 22)
-	btn_close.custom_minimum_size = Vector2(54, 54)
+	btn_close = SovietTheme.make_button("✕", "secondary", _close, 20)
+	btn_close.custom_minimum_size = Vector2(48, 48)
 	top_bar.add_child(btn_close)
 
 	# Центральная зона под персонажей и комикс-иллюстрацию (растягивается по высоте)
@@ -62,16 +108,19 @@ func _build_ui() -> void:
 	stage_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_vb.add_child(stage_area)
 
-	# Нижняя комикс-плашка (всегда строго внизу и по центру)
+	# Нижняя комикс-плашка (всегда строго внизу, во всю ширину экрана)
 	var comic_frame := PanelContainer.new()
+	comic_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	comic_frame.add_theme_stylebox_override("panel", SovietTheme.make_box(Color(0.95, 0.91, 0.84, 0.92), Color(0.05, 0.04, 0.07, 1.0), 3, 12, 4))
 	root_vb.add_child(comic_frame)
 
 	var comic_card := PanelContainer.new()
+	comic_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	comic_card.add_theme_stylebox_override("panel", SovietTheme.make_box(Color(0.11, 0.09, 0.15, 0.97), SovietTheme.COL_CRIMSON, 2, 9, 16))
 	comic_frame.add_child(comic_card)
 
-	var vb := SovietTheme.make_vbox(10)
+	var vb := SovietTheme.make_vbox(8)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	comic_card.add_child(vb)
 
 	var top_row := SovietTheme.make_hbox(8)
@@ -89,12 +138,13 @@ func _build_ui() -> void:
 	top_row.add_child(lbl_counter)
 	vb.add_child(top_row)
 
-	lbl_text = SovietTheme.make_label("", 20, SovietTheme.COL_CREAM, false, HORIZONTAL_ALIGNMENT_CENTER, true)
+	lbl_text = SovietTheme.make_label("", 17, SovietTheme.COL_CREAM, false, HORIZONTAL_ALIGNMENT_CENTER, true)
 	lbl_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl_text.custom_minimum_size = Vector2(0, 108)
+	lbl_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_child(lbl_text)
 
-	btn_next = SovietTheme.make_button("ДАЛЕЕ →", "primary", _advance, 20)
+	btn_next = SovietTheme.make_button("ДАЛЕЕ →", "primary", _advance, 19)
+	btn_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_child(btn_next)
 
 func play(cutscene_id: String, target_stage_id: String = "", locked: bool = false) -> bool:
@@ -109,6 +159,7 @@ func play(cutscene_id: String, target_stage_id: String = "", locked: bool = fals
 		lbl_speaker.text = "ДОСТУП ЗАКРЫТ"
 		lbl_counter.text = "ЗАКРЫТО"
 		lbl_text.text = "Эта часть истории пока закрыта — сначала пройди Этап 1 «Двор панелек», чтобы открыть дорогу на Сабес.\nНажми ✕ или кнопку ниже, чтобы выйти назад."
+		_fit_slide_text()
 		btn_next.text = "НАЗАД К ЭТАПАМ"
 		queue_redraw()
 		return true
@@ -130,6 +181,7 @@ func _show_slide() -> void:
 	lbl_speaker.text = String(s.get("speaker", ""))
 	lbl_text.text = String(s.get("text", ""))
 	lbl_counter.text = "%d / %d" % [idx + 1, slides.size()]
+	_fit_slide_text()
 	if idx >= slides.size() - 1:
 		if _target_stage_id == "__next_day__":
 			btn_next.text = "НОВЫЙ ДЕНЬ (ДЕНЬ %d) →" % (GameState.story_day + 1)

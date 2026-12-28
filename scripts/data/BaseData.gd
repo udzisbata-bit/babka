@@ -20,6 +20,32 @@ const LOCATIONS := [
 	}
 ]
 
+## Ранги жилплощади — прогрессия «как в кликерах»: сначала угол в коммуналке,
+## потом выкуп своей квартиры, и только потом — очень дорогая дача.
+const RANKS := [
+	{
+		"id": "communal", "title": "КОММУНАЛКА", "cost": 0,
+		"note": "Уголок у соседей-упырей: кухня и кладовка с закатками.",
+		"bonus": {}
+	},
+	{
+		"id": "apartment", "title": "СВОЯ КВАРТИРА", "cost": 1500,
+		"note": "Выкупишь комнаты у хтони — откроются лежанка Барсика, телевизор «Рубин» и ковёр.",
+		"bonus": {"max_hp": 25.0, "dmg_pct": 0.04, "talony_pct": 0.10}
+	},
+	{
+		"id": "dacha", "title": "ДАЧА НА 6 СОТКАХ", "cost": 12000,
+		"note": "Свой дом, огород, баня и погреб. Цена кусается — зато хтонь там не живёт.",
+		"bonus": {"max_hp": 20.0, "dmg_pct": 0.10, "heal_pct": 0.08}
+	}
+]
+
+## Минимальный ранг, на котором постройка вообще доступна.
+const MIN_RANK := {
+	"kitchen": 0, "stash": 0, "cat_corner": 1, "tv_set": 1,
+	"garden": 2, "shed": 2, "banya": 2, "cellar": 2
+}
+
 const BUILDINGS := [
 	# === КВАРТИРА ===
 	{
@@ -51,7 +77,7 @@ const BUILDINGS := [
 		"tag": "УДАЧА",
 		"desc": "Сытый кот мурчит — притягивает лишние сундуки после боя!",
 		"effect": "+1 сундук (на 1/3/5 ур.) и +6% урона",
-		"costs": [60, 130, 220, 340, 500],
+		"costs": [90, 170, 280, 440, 660],
 		"build_sec": [30, 180, 600, 1500, 3000],
 		"bonus": {"dmg_pct": 0.06}
 	},
@@ -62,7 +88,7 @@ const BUILDINGS := [
 		"tag": "МОЩЬ",
 		"desc": "Боевой настрой под вечерние новости и тёплый настенный ковёр.",
 		"effect": "+9% урона и +5% перезарядки",
-		"costs": [70, 150, 260, 400, 580],
+		"costs": [110, 210, 350, 540, 800],
 		"build_sec": [30, 240, 720, 1800, 3600],
 		"bonus": {"dmg_pct": 0.09, "cdr_pct": 0.05}
 	},
@@ -75,7 +101,7 @@ const BUILDINGS := [
 		"tag": "ЛЕЧЕНИЕ",
 		"desc": "Свежие огурцы, помидоры и зелень прямо с грядки.",
 		"effect": "+12% к лечению и +12 к макс. HP",
-		"costs": [80, 170, 290, 440, 620],
+		"costs": [420, 780, 1400, 2400, 4000],
 		"build_sec": [45, 240, 720, 1800, 3600],
 		"bonus": {"heal_pct": 0.12, "max_hp": 12.0}
 	},
@@ -86,7 +112,7 @@ const BUILDINGS := [
 		"tag": "СКОРОСТЬ",
 		"desc": "Валенки, тележка и крепкая дачная закалка.",
 		"effect": "+7% скорости бега и +1.5 брони",
-		"costs": [90, 190, 320, 480, 680],
+		"costs": [500, 900, 1600, 2700, 4500],
 		"build_sec": [60, 300, 900, 2100, 4200],
 		"bonus": {"speed_pct": 0.07, "armor": 1.5}
 	},
@@ -97,7 +123,7 @@ const BUILDINGS := [
 		"tag": "ЗАЩИТА",
 		"desc": "Пар с берёзовым веником — хтонь зубами не возьмёт!",
 		"effect": "+2.5 брони и +8% к лечению",
-		"costs": [120, 240, 400, 600, 850],
+		"costs": [680, 1200, 2100, 3600, 6000],
 		"build_sec": [90, 360, 1200, 2400, 4800],
 		"bonus": {"armor": 2.5, "heal_pct": 0.08}
 	},
@@ -108,24 +134,50 @@ const BUILDINGS := [
 		"tag": "ТАКТИКА",
 		"desc": "Стратегический запас на любой сезон и Сабес.",
 		"effect": "+1 реролл (с 1 ур.) и +12% урона",
-		"costs": [140, 280, 460, 680, 950],
+		"costs": [850, 1500, 2700, 4600, 7800],
 		"build_sec": [120, 420, 1500, 3000, 5400],
 		"bonus": {"dmg_pct": 0.12}
 	}
 ]
+
+# ================= РАНГИ: коммуналка → своя квартира → дача =================
+
+static func get_max_rank() -> int:
+	return RANKS.size() - 1
+
+static func get_rank(rank: int) -> Dictionary:
+	return RANKS[clampi(rank, 0, RANKS.size() - 1)]
+
+static func get_rank_title(rank: int) -> String:
+	return String(get_rank(rank).get("title", "КОММУНАЛКА"))
+
+## Ранг, который можно купить следующим; {} — если дальше расти некуда.
+static func get_next_rank(rank: int) -> Dictionary:
+	if rank >= RANKS.size() - 1:
+		return {}
+	return RANKS[rank + 1]
+
+## Кумулятивный бонус за купленные ранги (поверх бонусов построек).
+static func compute_rank_bonuses(rank: int) -> Dictionary:
+	var out := {}
+	for i in range(1, clampi(rank + 1, 0, RANKS.size())):
+		var bon: Dictionary = RANKS[i].get("bonus", {})
+		for k in bon.keys():
+			out[k] = float(out.get(k, 0.0)) + float(bon[k])
+	return out
+
+static func is_building_available(building_id: String, rank: int) -> bool:
+	return int(MIN_RANK.get(building_id, 0)) <= rank
+
+## Какой ранг нужен, чтобы открыть постройку (для подсказки в UI).
+static func get_required_rank_title(building_id: String) -> String:
+	return get_rank_title(int(MIN_RANK.get(building_id, 0)))
 
 static func get_building(building_id: String) -> Dictionary:
 	for b in BUILDINGS:
 		if String(b["id"]) == building_id:
 			return b
 	return {}
-
-static func get_buildings_for(location_id: String) -> Array:
-	var res: Array = []
-	for b in BUILDINGS:
-		if String(b["location"]) == location_id:
-			res.append(b)
-	return res
 
 static func get_upgrade_cost(building_id: String, current_level: int) -> int:
 	var b := get_building(building_id)
@@ -143,7 +195,7 @@ static func get_cat_extra_chests(cat_level: int) -> int:
 		return 1
 	return 0
 
-static func compute_bonuses(levels: Dictionary) -> Dictionary:
+static func compute_bonuses(levels: Dictionary, rank: int = 0) -> Dictionary:
 	var out := {
 		"max_hp": 0.0,
 		"dmg_pct": 0.0,
@@ -169,6 +221,10 @@ static func compute_bonuses(levels: Dictionary) -> Dictionary:
 		elif bid == "cellar" and lv >= 1:
 			out["bonus_rerolls"] = int(out["bonus_rerolls"]) + 1
 	out["cdr_pct"] = minf(0.35, float(out["cdr_pct"]))
+	# Бонусы за купленные ранги (своя квартира, дача) — начисляются поверх построек
+	var rb := compute_rank_bonuses(rank)
+	for k in rb.keys():
+		out[k] = float(out.get(k, 0.0)) + float(rb[k])
 	return out
 
 static func get_total_levels(levels: Dictionary) -> int:
@@ -177,5 +233,22 @@ static func get_total_levels(levels: Dictionary) -> int:
 		total += int(levels.get(String(b["id"]), 0))
 	return total
 
-static func get_max_total_levels() -> int:
-	return BUILDINGS.size() * MAX_LEVEL
+static func get_max_total_levels(rank: int = 99) -> int:
+	var cnt := 0
+	for b in BUILDINGS:
+		if is_building_available(String(b["id"]), rank):
+			cnt += 1
+	return cnt * MAX_LEVEL
+
+## Список построек локации с пометкой available — для UI (закрытые показываем серыми).
+static func get_buildings_for(location_id: String, rank: int = 99) -> Array:
+	var res: Array = []
+	for b in BUILDINGS:
+		if String(b["location"]) != location_id:
+			continue
+		var copy: Dictionary = b.duplicate(true)
+		copy["available"] = is_building_available(String(b["id"]), rank)
+		copy["required_rank"] = int(MIN_RANK.get(String(b["id"]), 0))
+		res.append(copy)
+	res.sort_custom(func(a, c): return bool(a["available"]) and not bool(c["available"]))
+	return res

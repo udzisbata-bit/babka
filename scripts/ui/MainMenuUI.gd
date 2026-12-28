@@ -15,6 +15,7 @@ signal achievements_pressed
 
 var lbl_stats: Label
 var btn_play: Button
+var btn_base: Button
 var btn_ach: Button
 var btn_music: Button
 var portrait_slot: Control
@@ -58,7 +59,8 @@ func _build_ui() -> void:
 
 	btn_play = SovietTheme.make_button("В БОЙ — ДВОР ПАНЕЛЕК", "primary", func(): play_pressed.emit(), 22)
 	vb.add_child(btn_play)
-	vb.add_child(SovietTheme.make_button("КВАРТИРА И ДАЧА (БАЗА)", "gold", func(): base_pressed.emit(), 18))
+	btn_base = SovietTheme.make_button("БАЗА", "gold", func(): base_pressed.emit(), 18)
+	vb.add_child(btn_base)
 	vb.add_child(SovietTheme.make_button("ЭТАПЫ И СЮЖЕТ (АРЕНА / ТРАССА)", "gold", func(): stages_pressed.emit(), 17))
 	vb.add_child(SovietTheme.make_button("КИОСК — УЛУЧШЕНИЯ БАБКИ", "secondary", func(): kiosk_pressed.emit(), 17))
 
@@ -76,11 +78,17 @@ func _build_ui() -> void:
 func refresh_stats() -> void:
 	if lbl_stats == null:
 		return
-	lbl_stats.text = "ДЕНЬ %d  •  Талоны: %d  •  Золотые: %d\nБаза: Ур. %d  •  Рекорд: %s  •  Хтонь: %d" % [
-		GameState.story_day, GameState.talony, GameState.gold_talony, GameState.get_base_total_level(), GameState.format_time(GameState.best_time), GameState.best_kills
+	lbl_stats.text = "ДЕНЬ %d  •  Талоны: %d  •  Золотые: %d\n%s: Ур. %d / %d  •  Рекорд: %s  •  Хтонь: %d" % [
+		GameState.story_day, GameState.talony, GameState.gold_talony, GameState.get_rank_title(), GameState.get_base_total_level(), GameState.get_base_max_level(), GameState.format_time(GameState.best_time), GameState.best_kills
 	]
 	if btn_play != null:
 		btn_play.text = "В БОЙ — ДЕНЬ %d (ДВОР)" % GameState.story_day if GameState.story_day > 1 else "В БОЙ — ДВОР ПАНЕЛЕК"
+	if btn_base != null:
+		var nxt := GameState.get_next_rank()
+		if nxt.is_empty():
+			btn_base.text = "БАЗА: %s ★" % GameState.get_rank_title()
+		else:
+			btn_base.text = "БАЗА: %s → «%s» за %d ТАЛ." % [GameState.get_rank_title(), String(nxt.get("title", "")), int(nxt.get("cost", 0))]
 	if btn_ach != null:
 		btn_ach.text = "ДОСКА ПОЧЁТА (%d / %d)" % [GameState.get_unlocked_count(), GameData.ACHIEVEMENTS.size()]
 	if btn_music != null:

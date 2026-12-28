@@ -48,7 +48,8 @@ class BaseDiorama extends Control:
 		for st in [Vector2(255, 22), Vector2(295, 36), Vector2(340, 20), Vector2(385, 44)]:
 			if st.x < r.size.x - 10.0:
 				draw_circle(st, 2.0 + sin(anim_t * 3.0 + st.x) * 0.5, Color(0.98, 0.94, 0.82, 0.75))
-		draw_string(SovietTheme.get_font_bold(), Vector2(222.0, r.size.y - 16.0), "ПАНЕЛЬКА БАБКИ ЗИНЫ", HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 230.0, 13, SovietTheme.COL_CREAM)
+		var cap := "КОММУНАЛЬНАЯ КВАРТИРА" if GameState.base_rank < 1 else "ПАНЕЛЬКА БАБКИ ЗИНЫ"
+		draw_string(SovietTheme.get_font_bold(), Vector2(222.0, r.size.y - 16.0), cap, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 230.0, 13, SovietTheme.COL_CREAM)
 
 	func _draw_dacha(r: Rect2) -> void:
 		draw_rect(r, Color(0.15, 0.22, 0.30, 1.0), true)
@@ -73,17 +74,34 @@ signal play_pressed
 
 var active_location: String = "apartment"
 var diorama: BaseDiorama
+var title_lbl: Label
 var lbl_currency: Label
 var lbl_summary: Label
+var rank_card: PanelContainer
+var lbl_rank: Label
+var btn_rank: Button
 var tab_apartment: Button
 var tab_dacha: Button
 var list_box: VBoxContainer
 
 func _ready() -> void:
-	var vb := SovietTheme.setup_modal(self, "★ КВАРТИРА И ДАЧА ★", 492, SovietTheme.COL_GOLD, 0.88, SovietTheme.COL_GOLD, 22, 8)
+	var vb := SovietTheme.setup_modal(self, "★ БАЗА ★", 492, SovietTheme.COL_GOLD, 0.88, SovietTheme.COL_GOLD, 22, 8)
+	title_lbl = vb.get_child(0) as Label
 
 	lbl_currency = SovietTheme.make_label("", 14, SovietTheme.COL_GOLD, true)
 	vb.add_child(lbl_currency)
+
+	# Главный шаг прогрессии: выкуп своей квартиры, затем дачи (как в кликерах).
+	rank_card = SovietTheme.make_card(SovietTheme.COL_GOLD, Color(0.14, 0.11, 0.07, 0.95), 2, 8, 10)
+	var rv := SovietTheme.make_vbox(6)
+	rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rank_card.add_child(rv)
+	lbl_rank = SovietTheme.make_label("", 12, SovietTheme.COL_CREAM, false, HORIZONTAL_ALIGNMENT_CENTER, true)
+	rv.add_child(lbl_rank)
+	btn_rank = SovietTheme.make_button("", "gold", _on_buy_rank, 16)
+	btn_rank.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rv.add_child(btn_rank)
+	vb.add_child(rank_card)
 
 	diorama = BaseDiorama.new()
 	diorama.custom_minimum_size = Vector2(0, 108)
@@ -91,7 +109,7 @@ func _ready() -> void:
 
 	var tabs := SovietTheme.make_hbox(8)
 	tab_apartment = SovietTheme.make_button("КВАРТИРА", "gold", func(): _switch_location("apartment"), 16)
-	tab_dacha = SovietTheme.make_button("ДАЧА (6 СОТОК)", "secondary", func(): _switch_location("dacha"), 16)
+	tab_dacha = SovietTheme.make_button("✕ ДАЧА", "secondary", func(): _switch_location("dacha"), 16)
 	tab_apartment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab_dacha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tabs.add_child(tab_apartment)
@@ -123,7 +141,18 @@ func _ready() -> void:
 	GameState.changed.connect(refresh)
 	refresh()
 
+func _on_buy_rank() -> void:
+	if GameState.buy_next_rank():
+		AudioSynth.play_sfx("levelup", 0.03, 0.0)
+		if GameState.base_rank >= 2:
+			_switch_location("dacha")
+		else:
+			_switch_location("apartment")
+		queue_redraw()
+
 func _switch_location(loc_id: String) -> void:
+	if loc_id == "dacha" and GameState.base_rank < 2:
+		return
 	active_location = loc_id
 	if diorama != null:
 		diorama.location_id = loc_id
@@ -133,8 +162,10 @@ func _switch_location(loc_id: String) -> void:
 func refresh() -> void:
 	if list_box == null:
 		return
-	lbl_currency.text = "Талоны: %d  •  Золотые: %d  •  База: Ур. %d / %d" % [
-		GameState.talony, GameState.gold_talony, GameState.get_base_total_level(), BaseData.get_max_total_levels()
+	if title_lbl != null:
+		title_lbl.text = "★ БАЗА: %s ★" % GameState.get_rank_title()
+	lbl_currency.text = "Талоны: %d  •  Золотые: %d  •  Жилплощадь: Ур. %d / %d" % [
+		GameState.talony, GameState.gold_talony, GameState.get_base_total_level(), GameState.get_base_max_level()
 	]
 	var b := GameState.get_base_bonuses()
 	lbl_summary.text = "Бонусы базы: +%d HP • +%d%% урон • +%d%% скорость • +%.1f броня\n+%d%% талоны • +%d сундуков после забега • +%d%% лечение" % [
@@ -147,14 +178,47 @@ func refresh() -> void:
 		int(round(float(b["heal_pct"]) * 100.0))
 	]
 
+	var nxt := GameState.get_next_rank()
+	if nxt.is_empty():
+		rank_card.visible = false
+	else:
+		var cost := int(nxt.get("cost", 0))
+		var need_title := String(nxt.get("title", ""))
+		rank_card.visible = true
+		lbl_rank.text = "Сейчас: %s  →  Дальше: %s\n%s" % [GameState.get_rank_title(), need_title, String(nxt.get("note", ""))]
+		if GameState.can_buy_next_rank():
+			btn_rank.text = "ВЫКУПИТЬ «%s» • %d ТАЛ." % [need_title, cost]
+		else:
+			btn_rank.text = "«%s»: НУЖНО %d ТАЛ. • ЕСТЬ %d" % [need_title, cost, GameState.talony]
+		btn_rank.disabled = not GameState.can_buy_next_rank()
+
 	tab_apartment.text = "★ КВАРТИРА" if active_location == "apartment" else "КВАРТИРА"
-	tab_dacha.text = "★ ДАЧА" if active_location == "dacha" else "ДАЧА (6 СОТОК)"
+	if GameState.base_rank < 2:
+		tab_dacha.text = "✕ ДАЧА • %d ТАЛ." % int(BaseData.RANKS[2].get("cost", 0))
+		tab_dacha.disabled = true
+	else:
+		tab_dacha.text = "★ ДАЧА" if active_location == "dacha" else "ДАЧА (6 СОТОК)"
+		tab_dacha.disabled = false
 
 	SovietTheme.clear_children(list_box)
-	for item in BaseData.get_buildings_for(active_location):
+	for item in BaseData.get_buildings_for(active_location, GameState.base_rank):
 		list_box.add_child(_make_building_card(item))
 
+func _make_locked_card(item: Dictionary) -> Control:
+	var need := BaseData.get_required_rank_title(String(item["id"]))
+	var card := SovietTheme.make_card(Color(0.40, 0.38, 0.44, 0.80), Color(0.12, 0.11, 0.15, 0.94), 2, 10, 12)
+	var cv := SovietTheme.make_vbox(6)
+	card.add_child(cv)
+	cv.add_child(SovietTheme.make_label("✕ %s" % String(item["title"]), 16, SovietTheme.COL_MUTED, true, HORIZONTAL_ALIGNMENT_LEFT))
+	cv.add_child(SovietTheme.make_label(String(item["desc"]), 12, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var btn := SovietTheme.make_button("СНАЧАЛА ВЫКУПИ: %s" % need, "secondary", Callable(), 15)
+	btn.disabled = true
+	cv.add_child(btn)
+	return card
+
 func _make_building_card(item: Dictionary) -> Control:
+	if not bool(item.get("available", true)):
+		return _make_locked_card(item)
 	var bid := String(item["id"])
 	var lv := GameState.get_base_level(bid)
 	var max_lv := BaseData.MAX_LEVEL

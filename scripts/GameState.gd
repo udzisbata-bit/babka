@@ -37,6 +37,8 @@ var meta_upgrades: Dictionary = {
 var base_levels: Dictionary = {
 	"kitchen": 1
 }
+## Ранг жилплощади: 0 = коммуналка, 1 = своя квартира, 2 = дача (BaseData.RANKS).
+var base_rank: int = 0
 
 func _ready() -> void:
 	load_game()
@@ -60,6 +62,8 @@ func can_upgrade_base(building_id: String) -> bool:
 	return cost > 0 and talony >= cost
 
 func upgrade_base(building_id: String) -> bool:
+	if not is_building_unlocked(building_id):
+		return false
 	var cost := get_base_upgrade_cost(building_id)
 	if cost <= 0 or talony < cost:
 		return false
@@ -70,10 +74,44 @@ func upgrade_base(building_id: String) -> bool:
 	return true
 
 func get_base_bonuses() -> Dictionary:
-	return BaseData.compute_bonuses(base_levels)
+	return BaseData.compute_bonuses(base_levels, base_rank)
 
 func get_base_total_level() -> int:
 	return BaseData.get_total_levels(base_levels)
+
+func get_base_max_level() -> int:
+	return BaseData.get_max_total_levels(base_rank)
+
+# ---------- Ранги: коммуналка → своя квартира → дача ----------
+
+func get_rank_title() -> String:
+	return BaseData.get_rank_title(base_rank)
+
+func is_building_unlocked(building_id: String) -> bool:
+	return BaseData.is_building_available(building_id, base_rank)
+
+func get_next_rank() -> Dictionary:
+	return BaseData.get_next_rank(base_rank)
+
+func get_next_rank_cost() -> int:
+	return int(get_next_rank().get("cost", 0))
+
+func can_buy_next_rank() -> bool:
+	var nxt := get_next_rank()
+	return not nxt.is_empty() and talony >= int(nxt.get("cost", 0))
+
+func buy_next_rank() -> bool:
+	var nxt := get_next_rank()
+	if nxt.is_empty():
+		return false
+	var cost := int(nxt.get("cost", 0))
+	if talony < cost:
+		return false
+	talony -= cost
+	base_rank = clampi(base_rank + 1, 0, BaseData.get_max_rank())
+	save_game()
+	changed.emit()
+	return true
 
 func unlock_achievement(ach_id: String) -> bool:
 	if bool(unlocked_achievements.get(ach_id, false)):
@@ -214,7 +252,8 @@ func save_game() -> void:
 		"unlocked_achievements": unlocked_achievements,
 		"unlocked_stages": unlocked_stages,
 		"meta_upgrades": meta_upgrades,
-		"base_levels": base_levels
+		"base_levels": base_levels,
+		"base_rank": base_rank
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
@@ -255,6 +294,12 @@ func load_game() -> void:
 	if typeof(data.get("base_levels")) == TYPE_DICTIONARY:
 		for k in (data["base_levels"] as Dictionary).keys():
 			base_levels[k] = int(data["base_levels"][k])
+	base_rank = clampi(int(data.get("base_rank", 0)), 0, BaseData.get_max_rank())
+	# старое сохранение, где дача/комнаты уже были построены до системы рангов
+	if base_rank < 2:
+		for bid in BaseData.MIN_RANK.keys():
+			if int(base_levels.get(bid, 0)) > 0:
+				base_rank = maxi(base_rank, int(BaseData.MIN_RANK[bid]))
 
 static func format_time(sec: float) -> String:
 	var total := maxi(0, int(sec))
