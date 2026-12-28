@@ -1,0 +1,103 @@
+class_name EnemySpawner
+extends RefCounted
+
+## Спавнер волн, динамическая эскалация «ХТОНЬ», набеги, врата x2/x3 и боссы этапов.
+
+var current_wave: int = 1
+var spawn_timer: float = 0.5
+var surge_timer: float = 40.0
+var surge_active_timer: float = 0.0
+var boss_spawned: bool = false
+var boss_defeated: bool = false
+var endless_mode: bool = false
+
+func get_threat_multiplier(elapsed: float, level: int, kills: int) -> float:
+	var time_threat := (elapsed / 42.0) * 0.34 + pow(elapsed / 120.0, 1.32) * 0.45
+	var level_threat := float(level - 1) * 0.16
+	var meta_threat := float(GameState.get_total_meta_levels()) * 0.08
+	var kill_threat := minf(1.25, float(kills) * 0.0032)
+	return 1.0 + time_threat + level_threat + meta_threat + kill_threat
+
+func update(delta: float, world: GameWorld) -> void:
+	var cfg := world.stage_cfg
+	var threat := world.get_threat_multiplier()
+	_check_wave_banner(world)
+
+	# Периодический «НАБЕГ ХТОНИ» каждые 40 секунд
+	if surge_active_timer > 0.0:
+		surge_active_timer = maxf(0.0, surge_active_timer - delta)
+	surge_timer -= delta
+	if surge_timer <= 0.0:
+		surge_timer = 40.0
+		surge_active_timer = 8.0
+		_trigger_chton_surge(world, threat)
+
+	# Спавн босса этапа (по времени в арене или по дистанции на дорожке)
+	if not boss_spawned and not endless_mode:
+		var boss_id := String(cfg.get("boss_id", ""))
+		var boss_time := float(cfg.get("boss_time", 0.0))
+		var target_dist := float(cfg.get("target_distance", 0.0))
+		var trigger_boss := (boss_time > 0.0 and world.elapsed >= boss_time) or (target_dist > 0.0 and world.stage_mode.distance >= target_dist)
+		if boss_id != "" and trigger_boss:
+			boss_spawned = true
+			world.hud.show_wave_banner("ВНИМАНИЕ: БОСС — %s!" % String(GameData.get_enemy(boss_id).get("name", boss_id)).to_upper())
+			world.spawn_enemy(boss_id, world.stage_mode.get_spawn_pos(world.player.global_position, world.get_viewport_size(), GameWorld.CAMERA_ZOOM, true), true)
+
+	# Обычный спавнер монстров
+	spawn_timer -= delta
+	if spawn_timer > 0.0:
+		return
+
+	var cap := mini(GameWorld.CAP_MAX_ENEMIES, GameWorld.BASE_MAX_ENEMIES + int(threat * 14.0))
+	var active_count := 0
+	for e in world.enemies:
+		if is_instance_valid(e):
+			active_count += 1
+
+	var surge_factor := 0.62 if surge_active_timer > 0.0 else 1.0
+	spawn_timer = maxf(0.18, (1.38 / (1.0 + (threat - 1.0) * 0.52)) * surge_factor)
+	if active_count >= cap:
+		return
+
+	var batch := mini(7, 1 + int((threat - 1.0) * 1.15) + (1 if surge_active_timer > 0.0 else 0))
+	var pool: Array = cfg.get("enemy_pool", ["upyr", "chert", "kikimora"])
+	for i in range(batch):
+		if active_count >= cap:
+			break
+		var pos := world.stage_mode.get_spawn_pos(world.player.global_position, world.get_viewport_size(), GameWorld.CAMERA_ZOOM)
+		var etype := _pick_enemy_type(pool, world.elapsed, threat)
+		var elite := world.elapsed > 30.0 and randf() < clampf(0.03 + (threat - 1.0) * 0.065, 0.03, 0.30)
+		world.spawn_enemy(etype, pos, elite)
+		active_count += 1
+
+func _check_wave_banner(world: GameWorld) -> void:
+	var new_wave := 1 + int(world.elapsed / 40.0)
+	if new_wave <= current_wave:
+		return
+	current_wave = new_wave
+	var banners: Array = world.stage_cfg.get("wave_banners", [])
+	var msg := ""
+	if new_wave < banners.size():
+		msg = String(banners[new_wave])
+	else:
+		msg = "ВОЛНА %d: БЕСКОНЕЧНАЯ ХТОНЬ УСИЛИВАЕТСЯ!" % new_wave
+	if msg != "":
+		world.hud.show_wave_banner(msg)
+
+func _trigger_chton_surge(world: GameWorld, threat: float) -> void:
+	var extra_elites := mini(3, 1 + int(threat / 2.2))
+	world.hud.show_wave_banner("НАБЕГ ХТОНИ! НЕЧИСТЬ СТАЛА ЗЛЕЕ (x%.1f)!" % threat)
+	var pool: Array = world.stage_cfg.get("enemy_pool", ["upyr", "chert", "kikimora"])
+	for i in range(extra_elites):
+		var pos := world.stage_mode.get_spawn_pos(world.player.global_position, world.get_viewport_size(), GameWorld.CAMERA_ZOOM, i == 0)
+		world.spawn_enemy(String(pool[i % pool.size()]), pos, true)
+
+func _pick_enemy_type(pool: Array, elapsed: float, threat: float) -> String:
+	if pool.is_empty():
+		return "upyr"
+	var roll := randf()
+	if pool.has("kikimora") and elapsed > 35.0 and roll < minf(0.32, 0.18 + threat * 0.04):
+		return "kikimora"
+	if pool.has("chert") and roll < minf(0.62, 0.42 + threat * 0.06):
+		return "chert"
+	return String(pool[0])

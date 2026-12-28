@@ -1,13 +1,18 @@
 extends Node
 
 ## Корневой контроллер экранов игры «Последняя пятилетка».
+## Управляет меню, выбором этапов, катсценами, магазином, ачивками и боевым миром.
 
 var ui_layer: CanvasLayer
 var main_menu: MainMenuUI
+var stages_ui: StageSelectUI
+var cutscene_ui: CutsceneUI
 var kiosk_ui: KioskShopUI
 var shop_ui: ShopStubUI
 var achievements_ui: AchievementsUI
 var game_world: GameWorld
+
+var _after_cutscene_stage: String = ""
 
 func _ready() -> void:
 	ThemeDB.fallback_font = SovietTheme.get_font()
@@ -17,85 +22,121 @@ func _ready() -> void:
 	ui_layer = CanvasLayer.new()
 	ui_layer.layer = 5
 	add_child(ui_layer)
-
 	_show_main_menu()
+
+func _ensure_overlay(var_name: String, cls: GDScript) -> Control:
+	var node = get(var_name)
+	if not is_instance_valid(node):
+		node = cls.new()
+		set(var_name, node)
+		ui_layer.add_child(node)
+		match var_name:
+			"main_menu":
+				node.play_pressed.connect(func(): _start_game("courtyard"))
+				node.stages_pressed.connect(func(): _open_overlay(stages_ui))
+				node.kiosk_pressed.connect(func(): _open_overlay(kiosk_ui))
+				node.shop_pressed.connect(func(): _open_overlay(shop_ui))
+				node.achievements_pressed.connect(func(): _open_overlay(achievements_ui))
+			"stages_ui":
+				node.closed.connect(_return_to_menu)
+				node.stage_selected.connect(_on_stage_selected)
+				node.cutscene_requested.connect(func(cid: String): _play_cutscene(cid, ""))
+			"cutscene_ui":
+				node.finished.connect(_on_cutscene_finished)
+			"kiosk_ui":
+				node.closed.connect(_return_to_menu)
+				node.play_from_shop.connect(func(): _start_game("courtyard"))
+			"shop_ui", "achievements_ui":
+				node.closed.connect(_return_to_menu)
+	else:
+		node.visible = true
+		if node.has_method("refresh"):
+			node.refresh()
+	return node
+
+func _open_overlay(target: Control) -> void:
+	if is_instance_valid(main_menu):
+		main_menu.visible = false
+	target.visible = true
+	if target.has_method("refresh"):
+		target.refresh()
+
+func _return_to_menu() -> void:
+	for ov in [stages_ui, kiosk_ui, shop_ui, achievements_ui, cutscene_ui]:
+		if is_instance_valid(ov):
+			ov.visible = false
+	if is_instance_valid(main_menu):
+		main_menu.visible = true
+		main_menu.refresh_stats()
 
 func _show_main_menu() -> void:
 	if is_instance_valid(game_world):
 		game_world.queue_free()
 		game_world = null
+	_ensure_overlay("main_menu", MainMenuUI)
+	_return_to_menu()
 
-	if not is_instance_valid(main_menu):
-		main_menu = MainMenuUI.new()
-		main_menu.play_pressed.connect(_start_game)
-		main_menu.kiosk_pressed.connect(_open_kiosk)
-		main_menu.shop_pressed.connect(_open_shop)
-		main_menu.achievements_pressed.connect(_open_achievements)
-		ui_layer.add_child(main_menu)
+func _on_stage_selected(stage_id: String, with_intro: bool) -> void:
+	var st := StagesData.get_stage(stage_id)
+	var intro_id := String(st.get("intro_cutscene", ""))
+	if with_intro and intro_id != "":
+		_play_cutscene(intro_id, stage_id)
 	else:
-		main_menu.visible = true
-		main_menu.refresh_stats()
+		_start_game(stage_id)
 
-func _open_kiosk() -> void:
-	if not is_instance_valid(kiosk_ui):
-		kiosk_ui = KioskShopUI.new()
-		kiosk_ui.closed.connect(_close_kiosk)
-		kiosk_ui.play_from_shop.connect(_start_game)
-		ui_layer.add_child(kiosk_ui)
+func _play_cutscene(cutscene_id: String, then_stage_id: String) -> void:
+	_after_cutscene_stage = then_stage_id
+	for ov in [main_menu, stages_ui, kiosk_ui, shop_ui, achievements_ui]:
+		if is_instance_valid(ov):
+			ov.visible = false
+	var cui := _ensure_overlay("cutscene_ui", CutsceneUI) as CutsceneUI
+	if not cui.play(cutscene_id):
+		_on_cutscene_finished()
+
+func _on_cutscene_finished() -> void:
+	var target := _after_cutscene_stage
+	_after_cutscene_stage = ""
+	if target != "":
+		_start_game(target)
+	elif is_instance_valid(game_world):
+		_show_main_menu()
 	else:
-		kiosk_ui.visible = true
-		kiosk_ui.refresh()
+		if is_instance_valid(cutscene_ui):
+			cutscene_ui.visible = false
+		if is_instance_valid(stages_ui):
+			stages_ui.visible = true
+		else:
+			_return_to_menu()
 
-func _close_kiosk() -> void:
-	if is_instance_valid(kiosk_ui):
-		kiosk_ui.visible = false
-	if is_instance_valid(main_menu):
-		main_menu.refresh_stats()
-
-func _open_shop() -> void:
-	if not is_instance_valid(shop_ui):
-		shop_ui = ShopStubUI.new()
-		shop_ui.closed.connect(_close_shop)
-		ui_layer.add_child(shop_ui)
-	else:
-		shop_ui.visible = true
-		shop_ui.refresh()
-
-func _close_shop() -> void:
-	if is_instance_valid(shop_ui):
-		shop_ui.visible = false
-	if is_instance_valid(main_menu):
-		main_menu.refresh_stats()
-
-func _open_achievements() -> void:
-	if not is_instance_valid(achievements_ui):
-		achievements_ui = AchievementsUI.new()
-		achievements_ui.closed.connect(_close_achievements)
-		ui_layer.add_child(achievements_ui)
-	else:
-		achievements_ui.visible = true
-		achievements_ui.refresh()
-
-func _close_achievements() -> void:
-	if is_instance_valid(achievements_ui):
-		achievements_ui.visible = false
-	if is_instance_valid(main_menu):
-		main_menu.refresh_stats()
-
-func _start_game() -> void:
-	if is_instance_valid(kiosk_ui):
-		kiosk_ui.queue_free()
-		kiosk_ui = null
-	if is_instance_valid(shop_ui):
-		shop_ui.queue_free()
-		shop_ui = null
-	if is_instance_valid(achievements_ui):
-		achievements_ui.queue_free()
-		achievements_ui = null
-	if is_instance_valid(main_menu):
-		main_menu.queue_free()
-		main_menu = null
+func _start_game(stage_id: String = "courtyard") -> void:
+	for field in ["main_menu", "stages_ui", "cutscene_ui", "kiosk_ui", "shop_ui", "achievements_ui"]:
+		var node: Node = get(field)
+		if is_instance_valid(node):
+			node.visible = false
+	if is_instance_valid(game_world):
+		game_world.queue_free()
 
 	game_world = GameWorld.new()
-	game_world.exit_to_menu.connect(_show_main_menu)
+	game_world.stage_id = stage_id if stage_id != "" else "courtyard"
+	game_world.exit_to_menu.connect(_on_exit_game_world)
 	add_child(game_world)
+
+func _on_exit_game_world(action: Dictionary) -> void:
+	var outro_id := String(action.get("cutscene", ""))
+	var next_id := String(action.get("stage_id", ""))
+	if String(action.get("action", "")) == "next_stage":
+		if outro_id != "":
+			_show_menu_shell_only()
+			_play_cutscene(outro_id, next_id)
+			return
+		if next_id != "":
+			_start_game(next_id)
+			return
+	_show_main_menu()
+
+func _show_menu_shell_only() -> void:
+	if is_instance_valid(game_world):
+		game_world.queue_free()
+		game_world = null
+	_ensure_overlay("main_menu", MainMenuUI)
+	_return_to_menu()

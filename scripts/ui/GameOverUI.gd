@@ -1,117 +1,65 @@
 class_name GameOverUI
 extends Control
 
-## Экран гибели с воскрешением за рекламу / золотой талон и удвоением талонов.
+## Экран гибели (воскрешение + удвоение талонов) и экран победы этапа (дальше по сюжету / бесконечный режим).
 
 signal revive_ad_requested
 signal revive_gold_requested
 signal double_talony_requested
 signal finish_run_requested
+signal next_stage_requested
+signal endless_requested
 
+var lbl_title: Label
 var lbl_summary: Label
 var btn_revive_ad: Button
 var btn_revive_gold: Button
 var btn_double: Button
+var btn_next_stage: Button
+var btn_endless: Button
+var btn_finish: Button
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	theme = SovietTheme.create_theme()
-	_build_ui()
-
-func _build_ui() -> void:
-	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.06, 0.02, 0.04, 0.84)
-	add_child(dim)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(460, 0)
-	panel.add_theme_stylebox_override("panel", SovietTheme.make_box(Color(0.13, 0.10, 0.14, 0.97), SovietTheme.COL_CRIMSON, 3, 12, 20))
-	center.add_child(panel)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 14)
-	panel.add_child(vb)
-
-	var title := Label.new()
-	title.text = "БАБКА ПАЛА В БОЮ С ХТОНЬЮ"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_override("font", SovietTheme.get_font_bold())
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", SovietTheme.COL_CRIMSON_HOVER)
-	vb.add_child(title)
-
-	lbl_summary = Label.new()
-	lbl_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_summary.add_theme_font_size_override("font_size", 19)
-	lbl_summary.add_theme_color_override("font_color", SovietTheme.COL_CREAM)
+	var vb := SovietTheme.setup_modal(self, "", 460, SovietTheme.COL_CRIMSON, 0.84, SovietTheme.COL_CRIMSON_HOVER, 25, 12)
+	lbl_title = vb.get_child(0) as Label
+	lbl_summary = SovietTheme.make_label("", 18, SovietTheme.COL_CREAM)
 	vb.add_child(lbl_summary)
 
-	btn_revive_ad = Button.new()
-	btn_revive_ad.text = "ВОСКРЕСНУТЬ (РЕКЛАМА)"
-	SovietTheme.style_primary_button(btn_revive_ad, 21)
-	btn_revive_ad.pressed.connect(func():
-		AudioSynth.play_sfx("click", 0.02, 0.0)
-		revive_ad_requested.emit()
-	)
-	vb.add_child(btn_revive_ad)
+	btn_next_stage = SovietTheme.make_button("ДАЛЬШЕ ПО СЮЖЕТУ →", "gold", func(): next_stage_requested.emit(), 21)
+	btn_endless = SovietTheme.make_button("ПРОДОЛЖИТЬ БЕСКОНЕЧНО", "primary", func(): endless_requested.emit(), 19)
+	btn_revive_ad = SovietTheme.make_button("ВОСКРЕСНУТЬ (РЕКЛАМА)", "primary", func(): revive_ad_requested.emit(), 20)
+	btn_revive_gold = SovietTheme.make_button("ВОСКРЕСНУТЬ (1 ЗОЛ. ТАЛОН)", "gold", func(): revive_gold_requested.emit(), 18)
+	btn_double = SovietTheme.make_button("УДВОИТЬ ТАЛОНЫ (РЕКЛАМА)", "gold", func(): double_talony_requested.emit(), 18)
+	btn_finish = SovietTheme.make_button("ЗАБРАТЬ ТАЛОНЫ → В МЕНЮ", "secondary", func(): finish_run_requested.emit(), 19)
 
-	btn_revive_gold = Button.new()
-	btn_revive_gold.text = "ВОСКРЕСНУТЬ (1 ЗОЛОТОЙ ТАЛОН)"
-	SovietTheme.style_gold_button(btn_revive_gold, 19)
-	btn_revive_gold.pressed.connect(func():
-		AudioSynth.play_sfx("click", 0.02, 0.0)
-		revive_gold_requested.emit()
-	)
-	vb.add_child(btn_revive_gold)
+	for b in [btn_next_stage, btn_endless, btn_revive_ad, btn_revive_gold, btn_double, btn_finish]:
+		vb.add_child(b)
 
-	btn_double = Button.new()
-	btn_double.text = "УДВОИТЬ ТАЛОНЫ (РЕКЛАМА)"
-	SovietTheme.style_gold_button(btn_double, 19)
-	btn_double.pressed.connect(func():
-		AudioSynth.play_sfx("click", 0.02, 0.0)
-		double_talony_requested.emit()
-	)
-	vb.add_child(btn_double)
+func update_screen(victory: bool, stage_title: String, _outro_id: String, next_stage_id: String, elapsed: float, kills: int, level: int, run_talony: int, revives_used: int, max_revives: int, doubled: bool) -> void:
+	if victory:
+		lbl_title.text = "★ ЭТАП ПРОЙДЕН! ★"
+		lbl_title.add_theme_color_override("font_color", SovietTheme.COL_GOLD)
+	else:
+		lbl_title.text = "БАБКА ПАЛА В БОЮ С ХТОНЬЮ"
+		lbl_title.add_theme_color_override("font_color", SovietTheme.COL_CRIMSON_HOVER)
 
-	var btn_finish := Button.new()
-	btn_finish.text = "ЗАБРАТЬ ТАЛОНЫ → В КИОСК"
-	SovietTheme.style_secondary_button(btn_finish, 20)
-	btn_finish.pressed.connect(func():
-		AudioSynth.play_sfx("click", 0.02, 0.0)
-		finish_run_requested.emit()
-	)
-	vb.add_child(btn_finish)
-
-func update_screen(elapsed: float, kills: int, level: int, run_talony: int, revives_used: int, max_revives: int, doubled: bool) -> void:
-	lbl_summary.text = "Продержалась: %s\nПобито нечисти: %d\nУровень бабки: %d\nСобрано талонов: %d" % [
-		GameState.format_time(elapsed),
-		kills,
-		level,
-		run_talony
+	lbl_summary.text = "%s\nПродержалась: %s\nПобито нечисти: %d  •  Уровень: %d\nСобрано талонов: %d" % [
+		stage_title, GameState.format_time(elapsed), kills, level, run_talony
 	]
 
-	var revives_left := max_revives - revives_used
-	if revives_left > 0:
-		btn_revive_ad.visible = true
-		if GameState.vip_no_ads:
-			btn_revive_ad.text = "ВОСКРЕСНУТЬ • VIP (%d ост.)" % revives_left
-		else:
-			btn_revive_ad.text = "ВОСКРЕСНУТЬ • РЕКЛАМА (%d ост.)" % revives_left
+	btn_next_stage.visible = victory and next_stage_id != ""
+	btn_endless.visible = victory
 
-		btn_revive_gold.visible = not GameState.vip_no_ads
+	var revives_left := max_revives - revives_used
+	btn_revive_ad.visible = not victory and revives_left > 0
+	btn_revive_gold.visible = not victory and revives_left > 0 and not GameState.vip_no_ads
+	btn_double.visible = not victory and run_talony > 0 and not doubled
+
+	if revives_left > 0:
+		btn_revive_ad.text = "ВОСКРЕСНУТЬ • %s (%d ост.)" % [("VIP" if GameState.vip_no_ads else "РЕКЛАМА"), revives_left]
 		btn_revive_gold.disabled = GameState.gold_talony < 1
 		btn_revive_gold.text = "ВОСКРЕСНУТЬ (1 ЗОЛ. ТАЛОН • ЕСТЬ %d)" % GameState.gold_talony
-	else:
-		btn_revive_ad.visible = false
-		btn_revive_gold.visible = false
 
-	btn_double.visible = run_talony > 0 and not doubled
 	if doubled:
 		btn_double.text = "ТАЛОНЫ УДВОЕНЫ!"
 

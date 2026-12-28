@@ -1,0 +1,56 @@
+# AGENTS.md — Карта проекта «Последняя пятилетка» (v0.5.0)
+
+Короткий справочник для быстрой доработки с минимальным расходом токенов.
+Читай только нужные файлы из таблицы ниже — **не нужно читать весь проект**.
+
+## Структура
+- `scripts/Main.gd` — роутер экранов (меню ↔ этапы ↔ катсцены ↔ киоск ↔ забег).
+- `scripts/GameState.gd` — `[autoload]` сохранение, талоны, ачивки, открытые этапы.
+- `scripts/AudioSynth.gd` — `[autoload]` процедурный пост-панк и SFX.
+- `scripts/MonetizationManager.gd` — `[autoload]` реклама за награду и IAP (`test_mode = true`).
+- `scripts/SovietTheme.gd` — палитра, кэшированная тема и UI-конструктор (`setup_modal`, `make_label`, `make_button`, `make_card`, `make_vbox`, `make_hbox`).
+- `scripts/SpriteCache.gd` — автозагрузка PNG (`get_tex`, `get_bg`, `draw_fitted`, `draw_cover`).
+- `scripts/ShopConfig.gd` — таблица улучшений Киоска «Союзпечать».
+- `scripts/data/GameData.gd` — единый реестр: `WEAPONS`, `PASSIVES`, `BUFFS`, `PICKUPS`, `ENEMIES`, `ACHIEVEMENTS`.
+- `scripts/data/StagesData.gd` — реестр этапов (`STAGES`) и сюжетных катсцен (`CUTSCENES`).
+- `scripts/game/GameWorld.gd` — тонкий координатор забега (~240 строк).
+- `scripts/game/PlayerBabka.gd` — статы, универсальные баффы (`active_buffs`), анимация ходьбы.
+- `scripts/game/Enemy.gd` — враги и боссы (читает `GameData.ENEMIES`, ИИ: `chase` / `ranged` / `charger` / `boss_ranged`).
+- `scripts/game/Projectile.gd` — снаряды (`bolt` / `spit` / `mandarin`).
+- `scripts/game/Pickup.gd` — пикапы и дорожные врата (`x2` / `x3`).
+- `scripts/game/WorldChest.gd` — разрушаемые сундуки.
+- `scripts/game/CourtyardBg.gd` — процедурный фон по биомам (`courtyard` / `road` / `swamp` / `sunset`).
+- `scripts/game/modes/` — режимы этапов (Strategy): `StageMode.gd`, `ArenaMode.gd`, `RunnerMode.gd`.
+- `scripts/game/weapons/` — модульное оружие (`WeaponBase.gd`, `WeaponManager.gd`, `SkalkaWeapon.gd`, `AvoskaWeapon.gd`, `MagnitofonWeapon.gd`, `ZagovorWeapon.gd`, `MandarinWeapon.gd`, `ShadowCloneWeapon.gd`).
+- `scripts/game/systems/` — системы боя: `EnemySpawner.gd`, `PickupSystem.gd`, `UpgradeSystem.gd`, `CombatFX.gd`.
+- `scripts/ui/` — экраны UI (`MainMenuUI`, `StageSelectUI`, `CutsceneUI`, `HudUI`, `LevelUpUI`, `PauseUI`, `GameOverUI`, `KioskShopUI`, `AchievementsUI`, `ShopStubUI`, `TouchJoystick`).
+
+## Рецепты расширения (1–2 файла на задачу)
+
+1. **Новое оружие / способность:**
+   - Создай `scripts/game/weapons/<Name>Weapon.gd` (наследник `WeaponBase`, используй `hit_area` / `hit_cone` / `get_aim_dir`).
+   - Добавь 1 запись в `GameData.WEAPONS` с полем `"script": "res://scripts/game/weapons/<Name>Weapon.gd"`.
+   - HUD, LevelUp и `full_arsenal` подхватят его автоматически.
+
+2. **Новый враг или босс:**
+   - Добавь 1 запись в `GameData.ENEMIES` (`hp`, `speed`, `dmg`, `radius`, `xp`, `talon_val`, `sprite`, `ai`, при необходимости `is_boss: true`).
+   - Положи PNG в `assets/sprites/` (если файла нет — сработает векторная отрисовка).
+
+3. **Новый бафф / множитель (`x2`, `x3`, ярость и т.д.):**
+   - Добавь 1 запись в `GameData.BUFFS` (`dmg_mult`, `cd_mult`, `speed_mult`, `extra_proj`, `invuln`, `map_magnet`, `ring_r`).
+   - Подключи его в `GameData.PICKUPS` или `GameData.GATE_POOL`.
+
+4. **Новый пикап / врата:**
+   - Добавь 1 запись в `GameData.PICKUPS` (`z`, `rare`, `buff` / `heal_frac` / `gate_text` / `banner`).
+   - При новой иконке добавь 1 ветку в `Pickup._draw()`.
+
+5. **Новый этап или режим (например, «Болото у ЛЭП»):**
+   - Арена с новым оформлением: добавь биом в `CourtyardBg.BIOMES` + 1 запись в `StagesData.STAGES`.
+   - Новая механика движения: создай наследник `StageMode` в `scripts/game/modes/` и подключи в `StageMode.create()`.
+
+6. **Новая сюжетная катсцена:**
+   - Добавь массив слайдов в `StagesData.CUTSCENES` (`speaker`, `text`, `bg`, `portrait`, `tint`).
+   - Укажи `intro_cutscene` / `outro_cutscene` в `StagesData.STAGES`. Рисовку клади в `assets/bg/` или `assets/sprites/`.
+
+7. **Новый экран UI:**
+   - Используй `SovietTheme.setup_modal()`, `make_label()`, `make_button()`, `make_card()`, `make_vbox()`, `make_hbox()` — не пиши шаблонные `ColorRect` / `CenterContainer` / стили вручную.
