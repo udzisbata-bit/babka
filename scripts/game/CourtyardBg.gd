@@ -15,13 +15,35 @@ const COL_GARAGE := Color(0.20, 0.19, 0.22, 1.0)
 const COL_GARAGE_ROOF := Color(0.27, 0.24, 0.25, 1.0)
 const COL_SUN_SHADOW := Color(0.07, 0.05, 0.08, 0.36)
 
+const BG_PATH := "res://assets/bg/courtyard.jpg"
+
 var focus_pos: Vector2 = Vector2.ZERO
 var view_size: Vector2 = Vector2(540.0, 960.0)
 var time_acc: float = 0.0
+var _bg_tex: Texture2D = null
+var _bg_checked: bool = false
 
 func _process(delta: float) -> void:
 	time_acc += delta
 	queue_redraw()
+
+func _get_bg_texture() -> Texture2D:
+	if not _bg_checked:
+		_bg_checked = true
+		if ResourceLoader.exists(BG_PATH):
+			var res = load(BG_PATH)
+			if res is Texture2D:
+				_bg_tex = res
+	return _bg_tex
+
+func _draw_photo_bg(tex: Texture2D) -> void:
+	# Нарисованный закатный двор (assets/bg/courtyard.jpg): всегда на весь экран,
+	# с лёгким параллаксом за камерой. Если файла нет — рисуем процедурный двор.
+	var px := clampf(focus_pos.x * 0.10, -64.0, 64.0)
+	var py := clampf(focus_pos.y * 0.10, -64.0, 64.0)
+	var draw_size := view_size * 1.30
+	var center := focus_pos - Vector2(px, py)
+	draw_texture_rect(tex, Rect2(center - draw_size * 0.5, draw_size), false)
 
 func _tile_hash(tx: int, ty: int) -> int:
 	var h := (tx * 374761393 + ty * 668265263) ^ (tx * 1274126177)
@@ -29,6 +51,10 @@ func _tile_hash(tx: int, ty: int) -> int:
 	return absi(h ^ (h >> 16))
 
 func _draw() -> void:
+	var photo := _get_bg_texture()
+	if photo != null:
+		_draw_photo_bg(photo)
+		return
 	var half := view_size * 0.5 + Vector2(TILE_SIZE * 2.0, TILE_SIZE * 2.0)
 	var min_tx := int(floor((focus_pos.x - half.x) / float(TILE_SIZE)))
 	var max_tx := int(ceil((focus_pos.x + half.x) / float(TILE_SIZE)))
