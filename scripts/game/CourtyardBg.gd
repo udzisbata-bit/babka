@@ -16,12 +16,16 @@ const COL_GARAGE_ROOF := Color(0.27, 0.24, 0.25, 1.0)
 const COL_SUN_SHADOW := Color(0.07, 0.05, 0.08, 0.36)
 
 const BG_PATH := "res://assets/bg/courtyard.jpg"
+const GROUND_PATH := "res://assets/bg/ground.png"
+const GROUND_TILE_SIZE := 384.0
 
 var focus_pos: Vector2 = Vector2.ZERO
 var view_size: Vector2 = Vector2(540.0, 960.0)
 var time_acc: float = 0.0
 var _bg_tex: Texture2D = null
 var _bg_checked: bool = false
+var _ground_tex: Texture2D = null
+var _ground_checked: bool = false
 
 func _process(delta: float) -> void:
 	time_acc += delta
@@ -45,16 +49,52 @@ func _draw_photo_bg(tex: Texture2D) -> void:
 	var center := focus_pos - Vector2(px, py)
 	draw_texture_rect(tex, Rect2(center - draw_size * 0.5, draw_size), false)
 
+func _get_ground_tile() -> Texture2D:
+	if not _ground_checked:
+		_ground_checked = true
+		if ResourceLoader.exists(GROUND_PATH):
+			var res = load(GROUND_PATH)
+			if res is Texture2D:
+				_ground_tex = res
+	return _ground_tex
+
+func _draw_tiled_ground(tex: Texture2D) -> void:
+	# Бесшовный тайл земли (assets/bg/ground.png): повторяется бесконечно по миру.
+	# Соседние тайлы зеркалятся по хэшу, чтобы повтор не бросался в глаза.
+	var ts: float = GROUND_TILE_SIZE
+	var half := view_size * 0.5 + Vector2(ts, ts)
+	var min_ix := int(floor((focus_pos.x - half.x) / ts))
+	var max_ix := int(ceil((focus_pos.x + half.x) / ts))
+	var min_iy := int(floor((focus_pos.y - half.y) / ts))
+	var max_iy := int(ceil((focus_pos.y + half.y) / ts))
+	for iy in range(min_iy, max_iy + 1):
+		for ix in range(min_ix, max_ix + 1):
+			var h := _tile_hash(ix * 3 + 7, iy * 5 + 11)
+			var sx: float = -1.0 if (h & 1) != 0 else 1.0
+			var sy: float = -1.0 if (h & 2) != 0 else 1.0
+			var center := Vector2((float(ix) + 0.5) * ts, (float(iy) + 0.5) * ts)
+			draw_set_transform(center, 0.0, Vector2(sx, sy))
+			draw_texture_rect(tex, Rect2(Vector2(-ts * 0.5, -ts * 0.5), Vector2(ts, ts)), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _tile_hash(tx: int, ty: int) -> int:
 	var h := (tx * 374761393 + ty * 668265263) ^ (tx * 1274126177)
 	h = (h ^ (h >> 13)) * 1274126177
 	return absi(h ^ (h >> 16))
 
 func _draw() -> void:
+	var ground := _get_ground_tile()
+	if ground != null:
+		_draw_tiled_ground(ground)
+		_draw_tiles(false)
+		return
 	var photo := _get_bg_texture()
 	if photo != null:
 		_draw_photo_bg(photo)
 		return
+	_draw_tiles(true)
+
+func _draw_tiles(draw_base: bool) -> void:
 	var half := view_size * 0.5 + Vector2(TILE_SIZE * 2.0, TILE_SIZE * 2.0)
 	var min_tx := int(floor((focus_pos.x - half.x) / float(TILE_SIZE)))
 	var max_tx := int(ceil((focus_pos.x + half.x) / float(TILE_SIZE)))
@@ -67,10 +107,11 @@ func _draw() -> void:
 			var base := Vector2(float(tx * TILE_SIZE), float(ty * TILE_SIZE))
 			var rect := Rect2(base, Vector2(TILE_SIZE, TILE_SIZE))
 
-			# Бетонная плитка двора
-			var col := COL_ASPHALT_A if ((tx + ty) & 1) == 0 else COL_ASPHALT_B
-			draw_rect(rect, col, true)
-			draw_rect(rect, COL_CRACK, false, 1.5)
+			# Бетонная плитка двора (в тайловом режиме фон даёт текстура, остаётся только декор)
+			if draw_base:
+				var col := COL_ASPHALT_A if ((tx + ty) & 1) == 0 else COL_ASPHALT_B
+				draw_rect(rect, col, true)
+				draw_rect(rect, COL_CRACK, false, 1.5)
 
 			# Тип декора двора по хешу тайла
 			var kind := h % 18
