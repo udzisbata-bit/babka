@@ -12,6 +12,7 @@ const BASE_MAX_ENEMIES := 65
 const CAP_MAX_ENEMIES := 135
 const MAX_REVIVES := 2
 const CAMERA_ZOOM := 1.28
+const CHEST_TALON_VALUE := 20
 
 var stage_id: String = "courtyard"
 var stage_cfg: Dictionary = {}
@@ -21,7 +22,11 @@ var state: State = State.PLAYING
 var elapsed: float = 0.0
 var kills: int = 0
 var run_talony: int = 0
+var run_chests: int = 0
+var run_chest_gold: int = 0
+var last_victory: bool = false
 var doubled_talony: bool = false
+var rewards_claimed: bool = false
 var revives_used: int = 0
 var max_revives_run: int = MAX_REVIVES
 var chests_broken_run: int = 0
@@ -319,15 +324,53 @@ func _on_enemy_died(e: Enemy) -> void:
 		spawner.boss_defeated = true
 		_trigger_game_over(true)
 
+func _calc_free_chests(victory: bool) -> int:
+	var base := 1 + int(elapsed / 40.0) + int(kills / 20) + (2 if victory else 0)
+	return maxi(3 if victory else 1, base)
+
+func _calc_chest_gold(chests: int, victory: bool) -> int:
+	return 1 if (victory or chests >= 5) else 0
+
 func _trigger_game_over(victory: bool) -> void:
 	state = State.VICTORY if victory else State.GAME_OVER
+	last_victory = victory
+	run_chests = _calc_free_chests(victory)
+	run_chest_gold = _calc_chest_gold(run_chests, victory)
 	joystick.reset_stick()
 	if victory:
 		AudioSynth.play_sfx("revive", 0.02, 0.0)
 		GameState.unlock_stage(String(stage_cfg.get("next_stage", "")))
 	else:
 		AudioSynth.play_sfx("gameover", 0.02, 0.0)
-	game_over_ui.update_screen(victory, String(stage_cfg.get("title", "")), stage_cfg.get("outro_cutscene", ""), String(stage_cfg.get("next_stage", "")), elapsed, kills, upgrades.level, run_talony, revives_used, max_revives_run, doubled_talony)
+	_refresh_game_over_screen()
+
+func _refresh_game_over_screen() -> void:
+	game_over_ui.update_screen(
+		last_victory,
+		String(stage_cfg.get("title", "")),
+		String(stage_cfg.get("next_stage", "")),
+		elapsed,
+		kills,
+		upgrades.level,
+		run_talony,
+		run_chests,
+		run_chests * CHEST_TALON_VALUE,
+		run_chest_gold,
+		revives_used,
+		max_revives_run,
+		doubled_talony
+	)
+
+func _claim_rewards() -> void:
+	if rewards_claimed:
+		return
+	rewards_claimed = true
+	var total := run_talony + run_chests * CHEST_TALON_VALUE
+	if total > 0:
+		GameState.add_talony(total)
+	if run_chest_gold > 0:
+		GameState.add_gold_talony(run_chest_gold)
+	GameState.record_run(elapsed, kills)
 
 func _on_revive_ad() -> void:
 	if revives_used >= max_revives_run:
@@ -357,19 +400,23 @@ func _perform_revive() -> void:
 	state = State.PLAYING
 
 func _on_double_talony() -> void:
-	if doubled_talony or run_talony <= 0:
+	if doubled_talony or (run_talony + run_chests * CHEST_TALON_VALUE) <= 0:
 		return
-	var ok := await MonetizationManager.request_rewarded_ad("double_talony")
+	var ok := await MonetizationManager.request_rewarded_ad("double_chests")
 	if ok:
 		doubled_talony = true
 		run_talony *= 2
-		game_over_ui.update_screen(false, String(stage_cfg.get("title", "")), "", "", elapsed, kills, upgrades.level, run_talony, revives_used, max_revives_run, doubled_talony)
+		run_chests *= 2
+		run_chest_gold *= 2
+		AudioSynth.play_sfx("talon", 0.04, 0.0)
+		_refresh_game_over_screen()
 
 func _on_next_stage() -> void:
-	if run_talony > 0:
-		GameState.add_talony(run_talony)
-	GameState.record_run(elapsed, kills)
-	exit_to_menu.emit({"action": "next_stage", "stage_id": String(stage_cfg.get("next_stage", "")), "cutscene": String(stage_cfg.get("outro_cutscene", ""))})
+	_claim_rewards()
+	var next_id := String(stage_cfg.get("next_stage", ""))
+	var outro_id := String(stage_cfg.get("outro_cutscene", ""))
+	var act := "next_stage" if next_id != "" else "outro_only"
+	exit_to_menu.emit({"action": act, "stage_id": next_id, "cutscene": outro_id})
 
 func _on_continue_endless() -> void:
 	spawner.endless_mode = true
@@ -401,9 +448,7 @@ func _on_resume_pressed() -> void:
 	state = State.PLAYING
 
 func _on_quit_run() -> void:
-	if run_talony > 0:
-		GameState.add_talony(run_talony)
-	GameState.record_run(elapsed, kills)
+	_claim_rewards()
 	exit_to_menu.emit({})
 
 func _on_achievement_unlocked(_ach_id: String, title: String, reward: int) -> void:

@@ -13,6 +13,7 @@ var achievements_ui: AchievementsUI
 var game_world: GameWorld
 
 var _after_cutscene_stage: String = ""
+var _cutscene_return_to_stages: bool = false
 
 func _ready() -> void:
 	ThemeDB.fallback_font = SovietTheme.get_font()
@@ -40,9 +41,10 @@ func _ensure_overlay(var_name: String, cls: GDScript) -> Control:
 			"stages_ui":
 				node.closed.connect(_return_to_menu)
 				node.stage_selected.connect(_on_stage_selected)
-				node.cutscene_requested.connect(func(cid: String): _play_cutscene(cid, ""))
+				node.cutscene_requested.connect(_on_cutscene_requested)
 			"cutscene_ui":
 				node.finished.connect(_on_cutscene_finished)
+				node.closed.connect(_on_cutscene_closed)
 			"kiosk_ui":
 				node.closed.connect(_return_to_menu)
 				node.play_from_shop.connect(func(): _start_game("courtyard"))
@@ -62,6 +64,8 @@ func _open_overlay(var_name: String, cls: GDScript) -> void:
 
 func _return_to_menu() -> void:
 	AudioSynth.set_context("menu")
+	_after_cutscene_stage = ""
+	_cutscene_return_to_stages = false
 	for ov in [stages_ui, kiosk_ui, shop_ui, achievements_ui, cutscene_ui]:
 		if is_instance_valid(ov):
 			ov.visible = false
@@ -77,39 +81,62 @@ func _show_main_menu() -> void:
 	_return_to_menu()
 
 func _on_stage_selected(stage_id: String, with_intro: bool) -> void:
+	if not GameState.is_stage_unlocked(stage_id):
+		return
 	var st := StagesData.get_stage(stage_id)
 	var intro_id := String(st.get("intro_cutscene", ""))
 	if with_intro and intro_id != "":
-		_play_cutscene(intro_id, stage_id)
+		_play_cutscene(intro_id, stage_id, false, true)
 	else:
 		_start_game(stage_id)
 
-func _play_cutscene(cutscene_id: String, then_stage_id: String) -> void:
+func _on_cutscene_requested(cutscene_id: String, stage_id: String, locked: bool) -> void:
+	_play_cutscene(cutscene_id, "" if locked else stage_id, locked, true)
+
+func _play_cutscene(cutscene_id: String, then_stage_id: String, locked: bool = false, return_to_stages: bool = false) -> void:
 	_after_cutscene_stage = then_stage_id
+	_cutscene_return_to_stages = return_to_stages
 	AudioSynth.set_context("cutscene")
 	for ov in [main_menu, stages_ui, kiosk_ui, shop_ui, achievements_ui]:
 		if is_instance_valid(ov):
 			ov.visible = false
 	var cui := _ensure_overlay("cutscene_ui", CutsceneUI) as CutsceneUI
-	if not cui.play(cutscene_id):
+	if not cui.play(cutscene_id, then_stage_id, locked):
 		_on_cutscene_finished()
+
+func _on_cutscene_closed() -> void:
+	_after_cutscene_stage = ""
+	if is_instance_valid(game_world):
+		_show_main_menu()
+		return
+	if is_instance_valid(cutscene_ui):
+		cutscene_ui.visible = false
+	if _cutscene_return_to_stages and is_instance_valid(stages_ui):
+		_cutscene_return_to_stages = false
+		stages_ui.refresh()
+		stages_ui.visible = true
+	else:
+		_return_to_menu()
 
 func _on_cutscene_finished() -> void:
 	var target := _after_cutscene_stage
+	var ret_stages := _cutscene_return_to_stages
 	_after_cutscene_stage = ""
+	_cutscene_return_to_stages = false
 	if target != "":
 		_start_game(target)
 	elif is_instance_valid(game_world):
 		_show_main_menu()
-	else:
+	elif ret_stages and is_instance_valid(stages_ui):
 		if is_instance_valid(cutscene_ui):
 			cutscene_ui.visible = false
-		if is_instance_valid(stages_ui):
-			stages_ui.visible = true
-		else:
-			_return_to_menu()
+		stages_ui.refresh()
+		stages_ui.visible = true
+	else:
+		_show_main_menu()
 
 func _start_game(stage_id: String = "courtyard") -> void:
+	var safe_stage := stage_id if (stage_id != "" and GameState.is_stage_unlocked(stage_id)) else "courtyard"
 	for field in ["main_menu", "stages_ui", "cutscene_ui", "kiosk_ui", "shop_ui", "achievements_ui"]:
 		var node: Node = get(field)
 		if is_instance_valid(node):
@@ -118,21 +145,26 @@ func _start_game(stage_id: String = "courtyard") -> void:
 		game_world.queue_free()
 
 	game_world = GameWorld.new()
-	game_world.stage_id = stage_id if stage_id != "" else "courtyard"
+	game_world.stage_id = safe_stage
 	game_world.exit_to_menu.connect(_on_exit_game_world)
 	add_child(game_world)
 
 func _on_exit_game_world(action: Dictionary) -> void:
+	var kind := String(action.get("action", ""))
 	var outro_id := String(action.get("cutscene", ""))
 	var next_id := String(action.get("stage_id", ""))
-	if String(action.get("action", "")) == "next_stage":
+	if kind == "next_stage":
 		if outro_id != "":
 			_show_menu_shell_only()
-			_play_cutscene(outro_id, next_id)
+			_play_cutscene(outro_id, next_id, false, false)
 			return
 		if next_id != "":
 			_start_game(next_id)
 			return
+	elif kind == "outro_only" and outro_id != "":
+		_show_menu_shell_only()
+		_play_cutscene(outro_id, "", false, false)
+		return
 	_show_main_menu()
 
 func _show_menu_shell_only() -> void:
