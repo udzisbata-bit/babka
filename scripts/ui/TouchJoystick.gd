@@ -1,15 +1,16 @@
 class_name TouchJoystick
 extends Control
 
-## Плавающий виртуальный стик для Android (один палец) + поддержка мыши и WASD на ПК.
-## Ограничен безопасной областью экрана, чтобы кольцо и ползунок не уходили за края.
+## Джойстик с фиксированным радиусом прямо вокруг Бабы Зины (одно касание + WASD на ПК).
+## Центр кольца всегда привязан к игроку, поэтому джойстик не убегает за экран.
 
+var target: Node2D = null
 var active_touch_index: int = -1
 var touch_origin: Vector2 = Vector2.ZERO
 var touch_current: Vector2 = Vector2.ZERO
-var max_radius: float = 54.0
-var knob_radius: float = 22.0
-var dead_zone: float = 7.0
+var max_radius: float = 56.0
+var knob_radius: float = 12.0
+var dead_zone: float = 6.0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -25,25 +26,10 @@ func reset_stick() -> void:
 		active_touch_index = -1
 		queue_redraw()
 
-func _clamp_origin(pos: Vector2) -> Vector2:
-	var vp := get_viewport_rect().size
-	if vp.x <= 0.0 or vp.y <= 0.0:
-		return pos
-	var pad_x := max_radius + 16.0
-	var pad_top := maxf(pad_x, 124.0)
-	var pad_bottom := max_radius + 18.0
-	var cx := clampf(pos.x, minf(pad_x, vp.x * 0.5), maxf(vp.x - pad_x, vp.x * 0.5))
-	var cy := clampf(pos.y, minf(pad_top, vp.y * 0.45), maxf(vp.y - pad_bottom, vp.y * 0.5))
-	return Vector2(cx, cy)
-
-func _clamp_knob(pos: Vector2) -> Vector2:
-	var vp := get_viewport_rect().size
-	if vp.x <= 0.0 or vp.y <= 0.0:
-		return pos
-	var pad := knob_radius + 8.0
-	var cx := clampf(pos.x, minf(pad, vp.x * 0.5), maxf(vp.x - pad, vp.x * 0.5))
-	var cy := clampf(pos.y, minf(pad, vp.y * 0.5), maxf(vp.y - pad, vp.y * 0.5))
-	return Vector2(cx, cy)
+func _get_center() -> Vector2:
+	if is_instance_valid(target):
+		return target.get_global_transform_with_canvas().origin
+	return get_viewport_rect().size * 0.5
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
@@ -65,7 +51,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			touch_current = sd.position
 			var diff := touch_current - touch_origin
 			if diff.length() > max_radius:
-				touch_origin = _clamp_origin(touch_current - diff.normalized() * max_radius)
+				touch_origin = touch_current - diff.normalized() * max_radius
 			queue_redraw()
 
 func get_move_vector() -> Vector2:
@@ -92,15 +78,27 @@ func get_move_vector() -> Vector2:
 
 	return v
 
+func _process(_delta: float) -> void:
+	if visible:
+		queue_redraw()
+
 func _draw() -> void:
-	if active_touch_index == -1:
-		return
-	var ring_pos := _clamp_origin(touch_origin)
-	var diff := (touch_current - touch_origin).limit_length(max_radius)
-	var knob := _clamp_knob(ring_pos + diff)
-	# Внешнее кольцо стика
-	draw_circle(ring_pos, max_radius, Color(0.10, 0.08, 0.12, 0.34))
-	draw_arc(ring_pos, max_radius, 0.0, TAU, 32, Color(0.86, 0.22, 0.20, 0.65), 2.5, true)
-	# Ползунок под пальцем
-	draw_circle(knob, knob_radius, Color(0.84, 0.18, 0.16, 0.72))
-	draw_arc(knob, knob_radius, 0.0, TAU, 24, Color(0.96, 0.91, 0.82, 0.90), 2.0, true)
+	var center := _get_center()
+	var mv := get_move_vector()
+	var active := active_touch_index != -1 or mv.length_squared() > 0.001
+	var diff := mv * max_radius
+	if active_touch_index != -1 and mv.length_squared() <= 0.001:
+		diff = (touch_current - touch_origin).limit_length(dead_zone)
+
+	# Кольцо-радиус вокруг бабки
+	draw_circle(center, max_radius, Color(0.08, 0.06, 0.10, 0.28 if active else 0.16))
+	draw_arc(center, max_radius, 0.0, TAU, 36, Color(0.95, 0.90, 0.82, 0.65 if active else 0.28), 2.0, true)
+
+	# Ползунок и сектор направления на кольце вокруг бабки
+	var knob := center + diff
+	if diff.length() > dead_zone:
+		var ang := diff.angle()
+		draw_arc(center, max_radius, ang - 0.42, ang + 0.42, 16, Color(0.90, 0.22, 0.20, 0.92), 3.6, true)
+		draw_line(center, knob, Color(0.90, 0.22, 0.20, 0.48), 2.0, true)
+		draw_circle(knob, knob_radius, Color(0.86, 0.18, 0.16, 0.78))
+		draw_arc(knob, knob_radius, 0.0, TAU, 20, Color(0.96, 0.91, 0.82, 0.92), 1.8, true)

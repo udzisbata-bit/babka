@@ -90,6 +90,7 @@ func _build_ui() -> void:
 	add_child(ui_layer)
 
 	joystick = TouchJoystick.new()
+	joystick.target = player
 	ui_layer.add_child(joystick)
 
 	hud = HudUI.new()
