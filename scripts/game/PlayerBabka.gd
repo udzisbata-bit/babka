@@ -186,7 +186,9 @@ func _draw() -> void:
 
 	var babka_tex := SpriteCache.get_tex("babka.png")
 	var babka_mod := Color(1.8, 1.7, 1.7, blink_alpha) if hit_flash > 0.0 else Color(1, 1, 1, blink_alpha)
-	if _has_puppet_parts():
+	if not _get_walk_frames().is_empty():
+		_draw_walk_frames(babka_mod, flip_x, bob)
+	elif _has_puppet_parts():
 		_draw_puppet(bob, babka_mod, flip_x)
 	elif babka_tex != null:
 		SpriteCache.draw_fitted(self, babka_tex, Vector2(0.0, bob), Vector2(68.0, 68.0), babka_mod, flip_x)
@@ -325,3 +327,45 @@ func _draw_puppet(bob: float, mod: Color, flip_x: bool) -> void:
 		draw_set_transform(pos, float(ang[name]), Vector2(sx, PUPPET_K))
 		draw_texture_rect(tex, Rect2(-pivot.x, -pivot.y, float(tex.get_width()), float(tex.get_height())), false, mod)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# ================= Спрайтовая анимация ходьбы (assets/sprites/babka_walk_*.png) =================
+# 4 позы Бабы Зины: 0 и 2 — шаг, 1 и 3 — стойка. Ноги у нижнего края кадра (380x460).
+# Кадры сменяются по фазе шага, при движении — цикл шага, стоя — нейтральная поза.
+
+const WALK_FRAME_FILES := ["babka_walk_0.png", "babka_walk_1.png", "babka_walk_2.png", "babka_walk_3.png"]
+const WALK_FRAME_SIZE := Vector2(380.0, 460.0)
+const WALK_DRAW_H := 74.0
+
+var _walk_frames: Array[Texture2D] = []
+var _walk_checked: bool = false
+
+func _get_walk_frames() -> Array[Texture2D]:
+	if not _walk_checked:
+		_walk_checked = true
+		_walk_frames.clear()
+		for f in WALK_FRAME_FILES:
+			var tex := SpriteCache.get_tex(String(f))
+			if tex == null:
+				_walk_frames.clear()
+				return _walk_frames
+			_walk_frames.append(tex)
+	return _walk_frames
+
+func _draw_walk_frames(mod: Color, flip_x: bool, bob: float) -> void:
+	# Баба Зина из нарисованных поз: ноги качаются, стоя — спокойная стойка
+	var frames := _get_walk_frames()
+	if frames.is_empty():
+		return
+	var idx: int = 3
+	if is_moving:
+		idx = int(walk_phase / (PI * 0.5)) % frames.size()
+	var tex: Texture2D = frames[idx]
+	var k: float = WALK_DRAW_H / WALK_FRAME_SIZE.y
+	var draw_size := WALK_FRAME_SIZE * k
+	# Ноги у нижнего края кадра -> ставим их на уровень тени (y = 22)
+	var pos := Vector2(0.0, 22.0 + bob - draw_size.y * 0.5)
+	var rect := Rect2(pos - draw_size * 0.5, draw_size)
+	if flip_x:
+		draw_texture_rect(tex, Rect2(Vector2(pos.x + draw_size.x * 0.5, pos.y - draw_size.y * 0.5), Vector2(-draw_size.x, draw_size.y)), false, mod)
+	else:
+		draw_texture_rect(tex, rect, false, mod)

@@ -1,7 +1,10 @@
 class_name CourtyardBg
 extends Node2D
 
-## Бесконечный сумеречный двор между советскими панельками.
+## Бесконечный процедурный сумеречный двор между советскими панельками.
+## Карта полностью генерируется кодом (без фоновых картинок):
+## бетонные плиты, лужи, трещины, гаражи, качели, скамейки и дворовые кусты.
+## Нарисованный двор (assets/bg/courtyard.jpg) используется только в главном меню.
 
 const TILE_SIZE := 160
 const COL_ASPHALT_A := Color(0.145, 0.138, 0.165, 1.0)
@@ -14,68 +17,18 @@ const COL_CHALK := Color(0.85, 0.82, 0.76, 0.22)
 const COL_GARAGE := Color(0.20, 0.19, 0.22, 1.0)
 const COL_GARAGE_ROOF := Color(0.27, 0.24, 0.25, 1.0)
 const COL_SUN_SHADOW := Color(0.07, 0.05, 0.08, 0.36)
-
-const BG_PATH := "res://assets/bg/courtyard.jpg"
-const GROUND_PATH := "res://assets/bg/ground.png"
-const GROUND_TILE_SIZE := 384.0
+const COL_WOOD := Color(0.32, 0.22, 0.15, 1.0)
+const COL_WOOD_LIGHT := Color(0.42, 0.30, 0.20, 1.0)
+const COL_METAL := Color(0.24, 0.30, 0.26, 1.0)
+const COL_BUSH := Color(0.16, 0.24, 0.14, 1.0)
 
 var focus_pos: Vector2 = Vector2.ZERO
 var view_size: Vector2 = Vector2(540.0, 960.0)
 var time_acc: float = 0.0
-var _bg_tex: Texture2D = null
-var _bg_checked: bool = false
-var _ground_tex: Texture2D = null
-var _ground_checked: bool = false
 
 func _process(delta: float) -> void:
 	time_acc += delta
 	queue_redraw()
-
-func _get_bg_texture() -> Texture2D:
-	if not _bg_checked:
-		_bg_checked = true
-		if ResourceLoader.exists(BG_PATH):
-			var res = load(BG_PATH)
-			if res is Texture2D:
-				_bg_tex = res
-	return _bg_tex
-
-func _draw_photo_bg(tex: Texture2D) -> void:
-	# Нарисованный закатный двор (assets/bg/courtyard.jpg): всегда на весь экран,
-	# с лёгким параллаксом за камерой. Если файла нет — рисуем процедурный двор.
-	var px := clampf(focus_pos.x * 0.10, -64.0, 64.0)
-	var py := clampf(focus_pos.y * 0.10, -64.0, 64.0)
-	var draw_size := view_size * 1.30
-	var center := focus_pos - Vector2(px, py)
-	draw_texture_rect(tex, Rect2(center - draw_size * 0.5, draw_size), false)
-
-func _get_ground_tile() -> Texture2D:
-	if not _ground_checked:
-		_ground_checked = true
-		if ResourceLoader.exists(GROUND_PATH):
-			var res = load(GROUND_PATH)
-			if res is Texture2D:
-				_ground_tex = res
-	return _ground_tex
-
-func _draw_tiled_ground(tex: Texture2D) -> void:
-	# Бесшовный тайл земли (assets/bg/ground.png): повторяется бесконечно по миру.
-	# Соседние тайлы зеркалятся по хэшу, чтобы повтор не бросался в глаза.
-	var ts: float = GROUND_TILE_SIZE
-	var half := view_size * 0.5 + Vector2(ts, ts)
-	var min_ix := int(floor((focus_pos.x - half.x) / ts))
-	var max_ix := int(ceil((focus_pos.x + half.x) / ts))
-	var min_iy := int(floor((focus_pos.y - half.y) / ts))
-	var max_iy := int(ceil((focus_pos.y + half.y) / ts))
-	for iy in range(min_iy, max_iy + 1):
-		for ix in range(min_ix, max_ix + 1):
-			var h := _tile_hash(ix * 3 + 7, iy * 5 + 11)
-			var sx: float = -1.0 if (h & 1) != 0 else 1.0
-			var sy: float = -1.0 if (h & 2) != 0 else 1.0
-			var center := Vector2((float(ix) + 0.5) * ts, (float(iy) + 0.5) * ts)
-			draw_set_transform(center, 0.0, Vector2(sx, sy))
-			draw_texture_rect(tex, Rect2(Vector2(-ts * 0.5, -ts * 0.5), Vector2(ts, ts)), false)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _tile_hash(tx: int, ty: int) -> int:
 	var h := (tx * 374761393 + ty * 668265263) ^ (tx * 1274126177)
@@ -83,18 +36,10 @@ func _tile_hash(tx: int, ty: int) -> int:
 	return absi(h ^ (h >> 16))
 
 func _draw() -> void:
-	var ground := _get_ground_tile()
-	if ground != null:
-		_draw_tiled_ground(ground)
-		_draw_tiles(false)
-		return
-	var photo := _get_bg_texture()
-	if photo != null:
-		_draw_photo_bg(photo)
-		return
-	_draw_tiles(true)
+	# Только процедурная генерация: карта не зависит от картинок.
+	_draw_tiles()
 
-func _draw_tiles(draw_base: bool) -> void:
+func _draw_tiles() -> void:
 	var half := view_size * 0.5 + Vector2(TILE_SIZE * 2.0, TILE_SIZE * 2.0)
 	var min_tx := int(floor((focus_pos.x - half.x) / float(TILE_SIZE)))
 	var max_tx := int(ceil((focus_pos.x + half.x) / float(TILE_SIZE)))
@@ -107,14 +52,15 @@ func _draw_tiles(draw_base: bool) -> void:
 			var base := Vector2(float(tx * TILE_SIZE), float(ty * TILE_SIZE))
 			var rect := Rect2(base, Vector2(TILE_SIZE, TILE_SIZE))
 
-			# Бетонная плитка двора (в тайловом режиме фон даёт текстура, остаётся только декор)
-			if draw_base:
-				var col := COL_ASPHALT_A if ((tx + ty) & 1) == 0 else COL_ASPHALT_B
-				draw_rect(rect, col, true)
-				draw_rect(rect, COL_CRACK, false, 1.5)
+			# Бетонная плита двора (шахматный порядок + лёгкая вариация тона)
+			var col := COL_ASPHALT_A if ((tx + ty) & 1) == 0 else COL_ASPHALT_B
+			var tint := float((h >> 8) % 5) * 0.006
+			col = Color(col.r + tint, col.g + tint, col.b + tint, 1.0)
+			draw_rect(rect, col, true)
+			draw_rect(rect, COL_CRACK, false, 1.5)
 
 			# Тип декора двора по хешу тайла
-			var kind := h % 18
+			var kind := h % 30
 			if kind == 0:
 				# Лужа, отражающая красный советский закат
 				var c := base + Vector2(50.0 + float((h >> 4) % 55), 50.0 + float((h >> 10) % 55))
@@ -169,3 +115,38 @@ func _draw_tiles(draw_base: bool) -> void:
 				var glow := base + Vector2(80.0, 80.0)
 				var pulse := 0.08 + 0.03 * sin(time_acc * 2.0 + float(h % 7))
 				draw_circle(glow, 48.0, Color(0.88, 0.55, 0.22, pulse))
+			elif kind == 7:
+				# Скамейка у подъезда
+				var b := base + Vector2(28.0, 92.0)
+				draw_rect(Rect2(b + Vector2(10.0, 8.0), Vector2(104.0, 26.0)), COL_SUN_SHADOW, true)
+				draw_rect(Rect2(b, Vector2(104.0, 22.0)), COL_WOOD, true)
+				draw_rect(Rect2(b + Vector2(0.0, 4.0), Vector2(104.0, 6.0)), COL_WOOD_LIGHT, true)
+				draw_rect(Rect2(b + Vector2(6.0, 22.0), Vector2(10.0, 12.0)), Color(0.16, 0.12, 0.10, 1.0), true)
+				draw_rect(Rect2(b + Vector2(88.0, 22.0), Vector2(10.0, 12.0)), Color(0.16, 0.12, 0.10, 1.0), true)
+			elif kind == 8:
+				# Ржавый мусорный бак
+				var d := base + Vector2(56.0, 60.0)
+				draw_rect(Rect2(d + Vector2(10.0, 10.0), Vector2(48.0, 40.0)), COL_SUN_SHADOW, true)
+				draw_rect(Rect2(d + Vector2(4.0, -8.0), Vector2(40.0, 10.0)), Color(0.18, 0.24, 0.20, 1.0), true)
+				draw_rect(Rect2(d, Vector2(48.0, 40.0)), COL_METAL, true)
+				draw_rect(Rect2(d, Vector2(48.0, 40.0)), Color(0.08, 0.09, 0.08, 1.0), false, 2.0)
+			elif kind == 9:
+				# Дворовые кусты
+				var c2 := base + Vector2(80.0, 80.0)
+				draw_circle(c2 + Vector2(12.0, 10.0), 30.0, COL_SUN_SHADOW)
+				draw_circle(c2, 26.0, COL_BUSH)
+				draw_circle(c2 + Vector2(-14.0, 6.0), 16.0, Color(0.20, 0.30, 0.16, 1.0))
+				draw_circle(c2 + Vector2(14.0, 4.0), 14.0, Color(0.18, 0.27, 0.15, 1.0))
+			elif kind == 10:
+				# Песочница со следами детских игр
+				var s := base + Vector2(34.0, 66.0)
+				draw_rect(Rect2(s, Vector2(92.0, 52.0)), Color(0.34, 0.27, 0.19, 1.0), true)
+				draw_rect(Rect2(s + Vector2(4.0, 4.0), Vector2(84.0, 44.0)), Color(0.44, 0.36, 0.25, 1.0), true)
+				draw_rect(Rect2(s, Vector2(92.0, 52.0)), Color(0.20, 0.15, 0.10, 1.0), false, 2.0)
+			elif kind == 11:
+				# Люк канализации
+				var m := base + Vector2(80.0, 80.0)
+				draw_circle(m + Vector2(4.0, 4.0), 24.0, Color(0.05, 0.04, 0.06, 0.35))
+				draw_circle(m, 22.0, Color(0.19, 0.19, 0.21, 1.0))
+				draw_arc(m, 16.0, 0.0, TAU, 16, Color(0.10, 0.10, 0.12, 1.0), 2.0, true)
+				draw_line(m + Vector2(-12.0, 0.0), m + Vector2(12.0, 0.0), Color(0.10, 0.10, 0.12, 1.0), 2.0)

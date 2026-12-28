@@ -1,7 +1,11 @@
 class_name MainMenuUI
 extends Control
 
-## Главное меню «Последняя пятилетка» с живым фоном советских панелек и портретом Бабы Зины.
+## Главное меню «Последняя пятилетка»: нарисованный закатный двор
+## (assets/bg/courtyard.jpg) фоном и Баба Зина крупным планом.
+
+const BG_PATH := "res://assets/bg/courtyard.jpg"
+const BABKA_PORTRAIT := "babka_walk_3.png"
 
 signal play_pressed
 signal kiosk_pressed
@@ -10,8 +14,11 @@ signal achievements_pressed
 
 var lbl_stats: Label
 var btn_ach: Button
+var portrait_slot: Control
 var time_acc: float = 0.0
 var embers: Array[Dictionary] = []
+var _bg_tex: Texture2D = null
+var _bg_checked: bool = false
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -73,6 +80,7 @@ func _build_ui() -> void:
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 175)
 	vb.add_child(spacer)
+	portrait_slot = spacer
 
 	var stats_panel := PanelContainer.new()
 	stats_panel.add_theme_stylebox_override("panel", SovietTheme.make_box(Color(0.12, 0.10, 0.14, 0.88), Color(0.68, 0.18, 0.18, 0.85), 2, 10, 10))
@@ -120,7 +128,7 @@ func _build_ui() -> void:
 	vb.add_child(btn_shop)
 
 	var hint := Label.new()
-	hint.text = "v0.4.0 • Растущая угроза Хтони • Киоск • Сундуки • Очковшки"
+	hint.text = "v0.4.6 • Процедурная карта двора • Новый спрайт Бабы Зины • Киоск • Сундуки"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", SovietTheme.COL_MUTED)
@@ -147,11 +155,65 @@ func _process(delta: float) -> void:
 			e["x"] = randf()
 	queue_redraw()
 
+func _get_bg_texture() -> Texture2D:
+	if not _bg_checked:
+		_bg_checked = true
+		if ResourceLoader.exists(BG_PATH):
+			var res = load(BG_PATH)
+			if res is Texture2D:
+				_bg_tex = res
+	return _bg_tex
+
+func _draw_photo_bg(sz: Vector2) -> void:
+	# Нарисованный закатный двор как фон главного меню:
+	# вписываем в экран с сохранением пропорций (cover) и затемняем под текст.
+	var tex := _get_bg_texture()
+	if tex == null:
+		return
+	var tsz := Vector2(float(tex.get_width()), float(tex.get_height()))
+	var cover: float = maxf(sz.x / tsz.x, sz.y / tsz.y)
+	var dsz := tsz * cover
+	draw_texture_rect(tex, Rect2((sz - dsz) * 0.5, dsz), false)
+	# Мягкое затемнение, чтобы заголовок и кнопки читались
+	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.03, 0.07, 0.42), true)
+	draw_rect(Rect2(Vector2(0.0, 0.0), Vector2(sz.x, sz.y * 0.42)), Color(0.05, 0.03, 0.07, 0.30), true)
+	draw_rect(Rect2(Vector2(0.0, sz.y * 0.62), Vector2(sz.x, sz.y * 0.38)), Color(0.05, 0.03, 0.07, 0.34), true)
+
+func _draw_babka_portrait(sz: Vector2) -> void:
+	# Баба Зина крупным планом — спрайт из assets/sprites/babka_walk_3.png
+	var tex := SpriteCache.get_tex(BABKA_PORTRAIT)
+	if tex == null:
+		return
+	var bob: float = sin(time_acc * 2.4) * 4.0
+	# Портрет живёт в слоте-«прослойке» меню (между подзаголовком и панелью талонов)
+	var slot_rect := Rect2(Vector2(0.0, 251.0), Vector2(sz.x - 48.0, 175.0))
+	if portrait_slot != null and portrait_slot.size.y > 1.0:
+		slot_rect = Rect2(portrait_slot.global_position, portrait_slot.size)
+	var h: float = minf(slot_rect.size.y * 0.98, sz.y * 0.30)
+	var target := Vector2(h * 380.0 / 460.0, h)
+	var p := Vector2(slot_rect.get_center().x, slot_rect.get_center().y + bob)
+	# Тёплый ореол-подсветка за портретом
+	draw_circle(p + Vector2(0.0, target.y * 0.10), target.x * 0.62, Color(0.98, 0.72, 0.30, 0.14))
+	draw_circle(p + Vector2(0.0, target.y * 0.10), target.x * 0.44, Color(0.95, 0.55, 0.22, 0.10))
+	SpriteCache.draw_fitted(self, tex, p, target, Color(1, 1, 1, 1), false)
+
 func _draw() -> void:
 	var sz: Vector2 = get_viewport_rect().size
 	var cx: float = sz.x * 0.5
-	var cy: float = sz.y * 0.42
+	var cy: float = sz.y * 0.40
 
+	if _get_bg_texture() != null:
+		_draw_photo_bg(sz)
+		_draw_babka_portrait(sz)
+		for e in embers:
+			var ep: Vector2 = Vector2(float(e["x"]) * sz.x + sin(time_acc * 2.0 + float(e["phase"])) * 12.0, float(e["y"]) * sz.y)
+			draw_circle(ep, float(e["size"]), Color(0.95, 0.45, 0.20, 0.40))
+		return
+
+	# Запасной процедурный фон, если картинки двора нет
+	_draw_vector_bg(sz, cx, cy)
+
+func _draw_vector_bg(sz: Vector2, cx: float, cy: float) -> void:
 	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.09, 0.08, 0.12, 1.0), true)
 	draw_rect(Rect2(Vector2(0.0, sz.y * 0.32), Vector2(sz.x, sz.y * 0.68)), Color(0.13, 0.10, 0.14, 1.0), true)
 
