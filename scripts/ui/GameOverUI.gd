@@ -21,7 +21,8 @@ var btn_finish: Button
 
 func _ready() -> void:
 	var vb := SovietTheme.setup_modal(self, "", 460, SovietTheme.COL_CRIMSON, 0.84, SovietTheme.COL_CRIMSON_HOVER, 25, 12)
-	lbl_title = vb.get_child(0) as Label
+	lbl_title = SovietTheme.make_label("", 25, SovietTheme.COL_CRIMSON_HOVER, true, HORIZONTAL_ALIGNMENT_CENTER, true)
+	vb.add_child(lbl_title)
 	lbl_summary = SovietTheme.make_label("", 18, SovietTheme.COL_CREAM)
 	vb.add_child(lbl_summary)
 

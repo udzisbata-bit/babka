@@ -31,8 +31,9 @@ static func draw_fitted(canvas: CanvasItem, tex: Texture2D, center: Vector2, tar
 	if not flip_x:
 		canvas.draw_texture_rect(tex, Rect2(center - draw_size * 0.5, draw_size), false, modulate)
 	else:
-		var flipped := Rect2(Vector2(center.x + draw_size.x * 0.5, center.y - draw_size.y * 0.5), Vector2(-draw_size.x, draw_size.y))
-		canvas.draw_texture_rect(tex, flipped, false, modulate)
+		canvas.draw_set_transform(center, 0.0, Vector2(-1.0, 1.0))
+		canvas.draw_texture_rect(tex, Rect2(-draw_size * 0.5, draw_size), false, modulate)
+		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 static func draw_cover(canvas: CanvasItem, tex: Texture2D, size: Vector2, modulate: Color = Color.WHITE) -> void:
 	if tex == null:

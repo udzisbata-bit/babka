@@ -11,8 +11,9 @@ var cards_box: VBoxContainer
 var btn_reroll: Button
 
 func _ready() -> void:
-	var vb := SovietTheme.setup_modal(self, "НОВЫЙ УРОВЕНЬ! ВЫБЕРИ УСИЛЕНИЕ", 476, SovietTheme.COL_CRIMSON, 0.80, SovietTheme.COL_GOLD, 24, 14)
-	title_lbl = vb.get_child(0) as Label
+	var vb := SovietTheme.setup_modal(self, "", 476, SovietTheme.COL_CRIMSON, 0.80, SovietTheme.COL_GOLD, 24, 14)
+	title_lbl = SovietTheme.make_label("НОВЫЙ УРОВЕНЬ! ВЫБЕРИ УСИЛЕНИЕ", 24, SovietTheme.COL_GOLD, true, HORIZONTAL_ALIGNMENT_CENTER, true)
+	vb.add_child(title_lbl)
 
 	cards_box = SovietTheme.make_vbox(12)
 	vb.add_child(cards_box)

@@ -33,10 +33,10 @@ func _ensure_overlay(var_name: String, cls: GDScript) -> Control:
 		match var_name:
 			"main_menu":
 				node.play_pressed.connect(func(): _start_game("courtyard"))
-				node.stages_pressed.connect(func(): _open_overlay(stages_ui))
-				node.kiosk_pressed.connect(func(): _open_overlay(kiosk_ui))
-				node.shop_pressed.connect(func(): _open_overlay(shop_ui))
-				node.achievements_pressed.connect(func(): _open_overlay(achievements_ui))
+				node.stages_pressed.connect(func(): _open_overlay("stages_ui", StageSelectUI))
+				node.kiosk_pressed.connect(func(): _open_overlay("kiosk_ui", KioskShopUI))
+				node.shop_pressed.connect(func(): _open_overlay("shop_ui", ShopStubUI))
+				node.achievements_pressed.connect(func(): _open_overlay("achievements_ui", AchievementsUI))
 			"stages_ui":
 				node.closed.connect(_return_to_menu)
 				node.stage_selected.connect(_on_stage_selected)
@@ -54,12 +54,11 @@ func _ensure_overlay(var_name: String, cls: GDScript) -> Control:
 			node.refresh()
 	return node
 
-func _open_overlay(target: Control) -> void:
+func _open_overlay(var_name: String, cls: GDScript) -> void:
+	var target := _ensure_overlay(var_name, cls)
 	if is_instance_valid(main_menu):
 		main_menu.visible = false
 	target.visible = true
-	if target.has_method("refresh"):
-		target.refresh()
 
 func _return_to_menu() -> void:
 	AudioSynth.set_context("menu")
