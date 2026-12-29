@@ -31,7 +31,7 @@ func show_choices(level: int, cards: Array, free_rerolls: int, can_ad_reroll: bo
 		var col: Color = card["color"]
 
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(0, 112)
+		btn.custom_minimum_size = Vector2(0, 140)
 		btn.add_theme_stylebox_override("normal", SovietTheme.make_box(Color(0.18, 0.16, 0.21, 1.0), col, 2, 10, 14))
 		btn.add_theme_stylebox_override("hover", SovietTheme.make_box(Color(0.24, 0.20, 0.27, 1.0), SovietTheme.COL_GOLD, 3, 10, 14))
 		btn.add_theme_stylebox_override("pressed", SovietTheme.make_box(Color(0.30, 0.15, 0.18, 1.0), SovietTheme.COL_CREAM, 3, 10, 14))
@@ -56,6 +56,10 @@ func show_choices(level: int, cards: Array, free_rerolls: int, can_ad_reroll: bo
 		lv_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tag_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lv_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if card_kind == "weapon":
+			var icon_tex := SpriteCache.get_tex(card_id + ".png", "res://assets/sprites/weapons/")
+			if icon_tex != null:
+				top.add_child(SovietTheme.make_icon(icon_tex, 32.0))
 		top.add_child(tag_l)
 		top.add_child(lv_l)
 		vb.add_child(top)

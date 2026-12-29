@@ -235,6 +235,9 @@ func _make_building_card(item: Dictionary) -> Control:
 	var title := SovietTheme.make_label(String(item["title"]), 17, SovietTheme.COL_CREAM, true, HORIZONTAL_ALIGNMENT_LEFT)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var lvl_txt := "★ МАКС." if is_max else ("УР. %d / %d" % [lv, max_lv] if lv > 0 else "НЕ ПОСТРОЕНО")
+	var icon_tex := SpriteCache.get_tex(bid + ".png", "res://assets/sprites/base/")
+	if icon_tex != null:
+		top.add_child(SovietTheme.make_icon(icon_tex, 48.0))
 	top.add_child(title)
 	top.add_child(SovietTheme.make_label(lvl_txt, 12, SovietTheme.COL_GOLD if lv > 0 else SovietTheme.COL_MUTED, true, HORIZONTAL_ALIGNMENT_RIGHT))
 	cv.add_child(top)

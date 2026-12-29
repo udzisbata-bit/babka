@@ -138,21 +138,30 @@ static func make_hbox(separation: int = 10) -> HBoxContainer:
 	hb.add_theme_constant_override("separation", separation)
 	return hb
 
+static func make_icon(tex: Texture2D, side: float) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = tex
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(side, side)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
+
 static func clear_children(node: Node) -> void:
 	for ch in node.get_children():
 		ch.queue_free()
 
 static func setup_modal(root: Control, title_text: String, panel_width: int = 470, border_col: Color = COL_CRIMSON, dim_alpha: float = 0.84, title_col: Color = COL_GOLD, title_size: int = 24, sep: int = 12) -> VBoxContainer:
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.theme = get_theme()
 
 	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.05, 0.04, 0.07, dim_alpha)
 	root.add_child(dim)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
 
 	var panel := PanelContainer.new()
