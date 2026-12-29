@@ -273,7 +273,7 @@ func _draw() -> void:
 	if is_dying:
 		death_frames = _get_death_frames()
 		dprog = 1.0 - clampf(death_timer / maxf(0.05, death_len), 0.0, 1.0)
-		dfade = 1.0 if dprog < 0.55 else maxf(0.0, 1.0 - (dprog - 0.55) / 0.45)
+		dfade = 1.0 if dprog < 0.85 else maxf(0.0, 1.0 - (dprog - 0.85) / 0.15)
 
 	if is_boss and not is_dying:
 		draw_circle(body, r + 15.0, Color(0.95, 0.14, 0.22, (0.40 if enraged else 0.28) + 0.12 * sin(anim_t * 2.4)))

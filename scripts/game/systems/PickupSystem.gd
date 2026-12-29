@@ -41,7 +41,7 @@ func _update_spawns(delta: float, world: GameWorld) -> void:
 			gate_spawn_timer = randf_range(7.5, 11.5)
 			var gpool := GameData.GATE_POOL
 			var gx := randf_range(-RunnerMode.ROAD_HALF_W + 62.0, RunnerMode.ROAD_HALF_W - 62.0)
-			var gy := world.player.global_position.y - 520.0
+			var gy := world.player.global_position.y - 800.0
 			world.spawn_pickup(gpool[randi() % gpool.size()], Vector2(gx, gy), 1)
 
 func _update_chests(delta: float, world: GameWorld) -> void:
@@ -53,7 +53,7 @@ func _update_chests(delta: float, world: GameWorld) -> void:
 		var offset := c.global_position - world.player.global_position
 		if offset.length() > 950.0 or (is_runner and c.global_position.y > world.player.global_position.y + 320.0):
 			if is_runner:
-				c.global_position = Vector2(randf_range(-RunnerMode.ROAD_HALF_W + 44.0, RunnerMode.ROAD_HALF_W - 44.0), world.player.global_position.y - 480.0)
+				c.global_position = Vector2(randf_range(-RunnerMode.ROAD_HALF_W + 44.0, RunnerMode.ROAD_HALF_W - 44.0), world.player.global_position.y - 800.0)
 			else:
 				var ang := randf() * TAU
 				c.global_position = world.player.global_position + Vector2(cos(ang), sin(ang)) * 340.0

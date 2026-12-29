@@ -23,7 +23,7 @@ var btn_close: Button
 var btn_next: Button
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = SovietTheme.get_theme()
 	_build_ui()
 	_fit_slide_text()
@@ -279,7 +279,11 @@ func _draw() -> void:
 			var babka_tex := SpriteCache.get_tex("babka_walk_4.png")
 			if babka_tex != null:
 				SpriteCache.draw_fitted(self, babka_tex, center + Vector2(-72.0, sin(anim_t * 2.6) * 5.0), Vector2(max_h * 0.92, max_h * 0.92), Color.WHITE, false)
-			_draw_cat(center + Vector2(96.0, 58.0), 1.05)
+			var pair_cat := SpriteCache.get_tex("cat.png")
+			if pair_cat != null:
+				SpriteCache.draw_fitted(self, pair_cat, center + Vector2(84.0, 36.0), Vector2(max_h * 0.6, max_h * 0.6), Color.WHITE, false)
+			else:
+				_draw_cat(center + Vector2(96.0, 58.0), 1.05)
 		"":
 			pass
 		_:

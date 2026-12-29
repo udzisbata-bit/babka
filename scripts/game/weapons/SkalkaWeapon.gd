@@ -4,7 +4,7 @@ extends WeaponBase
 ## Скалка: ближний круговой удар с отбрасыванием и спрайтом skalka.png.
 
 const PIN_AXIS_ANGLE := -0.719
-const SLASH_TIME := 0.20   # длительность взмаха: столько же играет покадровая анимация удара
+const SLASH_TIME := 0.30   # длительность взмаха: столько же играет покадровая анимация удара
 
 func update(delta: float, lv: int, player: PlayerBabka, world: GameWorld) -> void:
 	state["slash_timer"] = maxf(0.0, float(state.get("slash_timer", 0.0)) - delta)

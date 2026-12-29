@@ -82,7 +82,12 @@ func _process(_delta: float) -> void:
 	if visible:
 		queue_redraw()
 
+## Джойстик работает, но не рисуется. Поставь true, чтобы вернуть кольцо.
+const SHOW_STICK := false
+
 func _draw() -> void:
+	if not SHOW_STICK:
+		return
 	var center := _get_center()
 	var mv := get_move_vector()
 	var active := active_touch_index != -1 or mv.length_squared() > 0.001

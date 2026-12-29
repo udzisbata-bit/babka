@@ -123,22 +123,22 @@ const CUTSCENES := {
 		{
 			"speaker": "БАБА ЗИНА",
 			"text": "Добралась домой под утро — живая и с полными сумками талонов! Ну что, Барсик, герой твоей миски вернулся!",
-			"bg": "courtyard.jpg", "portrait": "home_pair", "home_scene": true, "tint": Color(0.22, 0.13, 0.08, 1.0)
+			"bg": "kitchen.jpg", "portrait": "home_pair", "home_scene": true, "tint": Color(0.22, 0.13, 0.08, 1.0)
 		},
 		{
 			"speaker": "КОТ БАРСИК",
 			"text": "Мяу-р-р! Хозяюшка, давай скорее миску с рыбой и сметаной — я чуть с голоду не пропал, пока ты свой Сабес разгоняла!",
-			"bg": "courtyard.jpg", "portrait": "cat", "home_scene": true, "tint": Color(0.26, 0.15, 0.07, 1.0)
+			"bg": "kitchen.jpg", "portrait": "cat", "home_scene": true, "tint": Color(0.26, 0.15, 0.07, 1.0)
 		},
 		{
 			"speaker": "БАБА ЗИНА",
 			"text": "Кот наелся, мурчит как трактор, я пью чаёк с мандаринками и кайфую. Вот ради этого и стоило навести порядок!",
-			"bg": "courtyard.jpg", "portrait": "babka_walk_1.png", "home_scene": true, "tint": Color(0.24, 0.14, 0.08, 1.0)
+			"bg": "kitchen.jpg", "portrait": "babka_walk_1.png", "home_scene": true, "tint": Color(0.24, 0.14, 0.08, 1.0)
 		},
 		{
 			"speaker": "КОТ БАРСИК",
 			"text": "Мяу! На улице уже снова смеркается — миска пустая, а под окнами опять шуршит нечисть на новый Сабес. Готовь скалку, хозяюшка!",
-			"bg": "courtyard.jpg", "portrait": "home_pair", "home_scene": true, "tint": Color(0.14, 0.08, 0.16, 1.0)
+			"bg": "kitchen.jpg", "portrait": "home_pair", "home_scene": true, "tint": Color(0.14, 0.08, 0.16, 1.0)
 		}
 	],
 	"outro_road": [
