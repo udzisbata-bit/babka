@@ -1,0 +1,194 @@
+[1mdiff --git a/scripts/ui/MainMenuUI.gd b/scripts/ui/MainMenuUI.gd[m
+[1mindex 31fe79c..2e94563 100644[m
+[1m--- a/scripts/ui/MainMenuUI.gd[m
+[1m+++ b/scripts/ui/MainMenuUI.gd[m
+[36m@@ -1,7 +1,8 @@[m
+ class_name MainMenuUI[m
+ extends Control[m
+ [m
+[31m-## Главное меню «Последняя пятилетка»: закатный двор + Баба Зина крупным планом.[m
+[32m+[m[32m## Главное меню по HTML-макету: агитплакат, крупная Баба Зина и компактная панель управления.[m
+[32m+[m[32m## Игровые переходы и сигналы сохранены — меняется только композиция экрана.[m
+ [m
+ const BG_PATH := "courtyard.jpg"[m
+ const BABKA_PORTRAIT := "babka_walk_4.png"[m
+[36m@@ -26,7 +27,7 @@[m [mfunc _ready() -> void:[m
+ 	set_anchors_preset(Control.PRESET_FULL_RECT)[m
+ 	theme = SovietTheme.get_theme()[m
+ 	for i in range(26):[m
+[31m-		embers.append({"x": randf(), "y": randf(), "spd": randf_range(0.03, 0.09), "size": randf_range(2.0, 4.5), "phase": randf() * TAU})[m
+[32m+[m		[32members.append({"x": randf(), "y": randf(), "spd": randf_range(0.025, 0.075), "size": randf_range(1.5, 3.5), "phase": randf() * TAU})[m
+ 	_build_ui()[m
+ 	GameState.changed.connect(refresh_stats)[m
+ 	refresh_stats()[m
+[36m@@ -34,52 +35,96 @@[m [mfunc _ready() -> void:[m
+ func _build_ui() -> void:[m
+ 	var margin := MarginContainer.new()[m
+ 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)[m
+[31m-	margin.add_theme_constant_override("margin_left", 24)[m
+[31m-	margin.add_theme_constant_override("margin_right", 24)[m
+[31m-	margin.add_theme_constant_override("margin_top", 16)[m
+[31m-	margin.add_theme_constant_override("margin_bottom", 16)[m
+[32m+[m	[32mmargin.add_theme_constant_override("margin_left", 20)[m
+[32m+[m	[32mmargin.add_theme_constant_override("margin_right", 20)[m
+[32m+[m	[32mmargin.add_theme_constant_override("margin_top", 14)[m
+[32m+[m	[32mmargin.add_theme_constant_override("margin_bottom", 12)[m
+ 	add_child(margin)[m
+ [m
+[31m-	var vb := SovietTheme.make_vbox(8)[m
+[32m+[m	[32mvar vb := SovietTheme.make_vbox(7)[m
+ 	vb.alignment = BoxContainer.ALIGNMENT_CENTER[m
+ 	margin.add_child(vb)[m
+ [m
+[31m-	vb.add_child(SovietTheme.make_label("★  СОВЕТСКОЕ АНИМЕ • ПОСТ-ПАНК ВЫЖИВАНИЕ  ★", 12, SovietTheme.COL_GOLD, true))[m
+[31m-	vb.add_child(SovietTheme.make_label("ПОСЛЕДНЯЯ\nПЯТИЛЕТКА", 38, SovietTheme.COL_CREAM, true))[m
+[31m-	vb.add_child(SovietTheme.make_label("Баба Зина против хтонической славянской нечисти", 14, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))[m
+[32m+[m	[32m# 1. Верхний HUD: день и ресурсы, затем ранг базы и рекорд.[m
+[32m+[m	[32mvar hud := SovietTheme.make_card(Color(0.78, 0.18, 0.15, 0.96), Color(0.10, 0.09, 0.12, 0.91), 2, 8, 7)[m
+[32m+[m	[32mvar hud_box := SovietTheme.make_vbox(3)[m
+[32m+[m	[32mhud.add_child(hud_box)[m
+[32m+[m	[32mlbl_stats = SovietTheme.make_label("", 13, SovietTheme.COL_CREAM, true, HORIZONTAL_ALIGNMENT_CENTER, true)[m
+[32m+[m	[32mhud_box.add_child(lbl_stats)[m
+[32m+[m	[32mvb.add_child(hud)[m
+ [m
+[32m+[m	[32m# 2. Логотип и слоган — как в HTML, без привязки к конкретному рангу жилья.[m
+[32m+[m	[32mvb.add_child(SovietTheme.make_label("★  СОВЕТСКОЕ АНИМЕ • ПОСТ-ПАНК ВЫЖИВАНИЕ  ★", 11, SovietTheme.COL_GOLD, true, HORIZONTAL_ALIGNMENT_CENTER, true))[m
+[32m+[m	[32mvb.add_child(SovietTheme.make_label("ПОСЛЕДНЯЯ\nПЯТИЛЕТКА", 34, SovietTheme.COL_CREAM, true, HORIZONTAL_ALIGNMENT_CENTER, true))[m
+[32m+[m	[32mvb.add_child(SovietTheme.make_label("Баба Зина против хтонической славянской нечисти", 13, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))[m
+[32m+[m
+[32m+[m	[32m# 3. Центральная сцена. Портрет берём из реального игрового арта.[m
+ 	portrait_slot = Control.new()[m
+[31m-	portrait_slot.custom_minimum_size = Vector2(0, 114)[m
+[32m+[m	[32mportrait_slot.size_flags_vertical = Control.SIZE_EXPAND_FILL[m
+[32m+[m	[32mportrait_slot.custom_minimum_size = Vector2(0, 205)[m
+ 	vb.add_child(portrait_slot)[m
+ [m
+[31m-	var stats_panel := SovietTheme.make_card(Color(0.68, 0.18, 0.18, 0.85), Color(0.12, 0.10, 0.14, 0.88), 2, 10, 8)[m
+[31m-	lbl_stats = SovietTheme.make_label("", 14, SovietTheme.COL_CREAM, true)[m
+[31m-	stats_panel.add_child(lbl_stats)[m
+[31m-	vb.add_child(stats_panel)[m
+[31m-[m
+[31m-	btn_play = SovietTheme.make_button("В БОЙ — ДВОР ПАНЕЛЕК", "primary", func(): play_pressed.emit(), 22)[m
+[32m+[m	[32m# 4. Главная CTA-кнопка.[m
+[32m+[m	[32mbtn_play = SovietTheme.make_button("В БОЙ", "primary", func(): play_pressed.emit(), 22)[m
+[32m+[m	[32mbtn_play.custom_minimum_size.y = 58[m
+ 	vb.add_child(btn_play)[m
+[31m-	btn_base = SovietTheme.make_button("БАЗА", "gold", func(): base_pressed.emit(), 18)[m
+[31m-	vb.add_child(btn_base)[m
+[31m-	vb.add_child(SovietTheme.make_button("ЭТАПЫ И СЮЖЕТ (АРЕНА / ТРАССА)", "gold", func(): stages_pressed.emit(), 17))[m
+[31m-	vb.add_child(SovietTheme.make_button("КИОСК — УЛУЧШЕНИЯ БАБКИ", "secondary", func(): kiosk_pressed.emit(), 17))[m
+[31m-[m
+[31m-	btn_ach = SovietTheme.make_button("", "secondary", func(): achievements_pressed.emit(), 16)[m
+[31m-	vb.add_child(btn_ach)[m
+[31m-	vb.add_child(SovietTheme.make_button("ДОНАТ-ЛАРЁК (ТЕСТ)", "secondary", func(): shop_pressed.emit(), 15))[m
+[32m+[m
+[32m+[m	[32m# 5. Две широкие вторичные кнопки в один ряд.[m
+[32m+[m	[32mvar secondary := SovietTheme.make_hbox(8)[m
+[32m+[m	[32msecondary.size_flags_horizontal = Control.SIZE_EXPAND_FILL[m
+[32m+[m	[32mvb.add_child(secondary)[m
+[32m+[m
+[32m+[m	[32mbtn_base = SovietTheme.make_button("БАЗА", "gold", func(): base_pressed.emit(), 15)[m
+[32m+[m	[32mbtn_base.size_flags_horizontal = Control.SIZE_EXPAND_FILL[m
+[32m+[m	[32mbtn_base.custom_minimum_size.y = 48[m
+[32m+[m	[32msecondary.add_child(btn_base)[m
+[32m+[m
+[32m+[m	[32mvar stages_btn := SovietTheme.make_button("ЭТАПЫ / СЮЖЕТ", "gold", func(): stages_pressed.emit(), 15)[m
+[32m+[m	[32mstages_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL[m
+[32m+[m	[32mstages_btn.custom_minimum_size.y = 48[m
+[32m+[m	[32msecondary.add_child(stages_btn)[m
+[32m+[m
+[32m+[m	[32m# 6. Нижний док: три компактные кнопки, как в HTML-макете.[m
+[32m+[m	[32mvar dock := SovietTheme.make_hbox(7)[m
+[32m+[m	[32mdock.size_flags_horizontal = Control.SIZE_EXPAND_FILL[m
+[32m+[m	[32mvb.add_child(dock)[m
+[32m+[m
+[32m+[m	[32mvar kiosk_btn := SovietTheme.make_button("КИОСК\nУлучшения", "secondary", func(): kiosk_pressed.emit(), 13)[m
+[32m+[m	[32mkiosk_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL[m
+[32m+[m	[32mkiosk_btn.custom_minimum_size.y = 58[m
+[32m+[m	[32mdock.add_child(kiosk_btn)[m
+[32m+[m
+[32m+[m	[32mbtn_ach = SovietTheme.make_button("ДОСКА\nПОЧЁТА", "secondary", func(): achievements_pressed.emit(), 13)[m
+[32m+[m	[32mbtn_ach.size_flags_horizontal = Control.SIZE_EXPAND_FILL[m
+[32m+[m	[32mbtn_ach.custom_minimum_size.y = 58[m
+[32m+[m	[32mdock.add_child(btn_ach)[m
+[32m+[m
+[32m+[m	[32mvar shop_btn := SovietTheme.make_button("ЛАРЁК\nТест", "secondary", func(): shop_pressed.emit(), 13)[m
+[32m+[m	[32mshop_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL[m
+[32m+[m	[32mshop_btn.custom_minimum_size.y = 58[m
+[32m+[m	[32mdock.add_child(shop_btn)[m
+[32m+[m
+[32m+[m	[32m# 7. Узкий музыкальный плеер и служебная строка.[m
+ 	btn_music = SovietTheme.make_button("", "secondary", func():[m
+ 		AudioSynth.cycle_track()[m
+ 		refresh_stats()[m
+[31m-	, 14)[m
+[32m+[m	[32m, 12)[m
+[32m+[m	[32mbtn_music.custom_minimum_size.y = 38[m
+ 	vb.add_child(btn_music)[m
+ [m
+[31m-	vb.add_child(SovietTheme.make_label("v0.6 • Цикл дней и Кот Барсик • Квартира и Дача • Комикс-катсцены", 11, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))[m
+[32m+[m	[32mvb.add_child(SovietTheme.make_label("v0.6 • Цикл дней и Кот Барсик • Квартира и Дача • Комикс-катсцены", 9, SovietTheme.COL_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER, true))[m
+ [m
+ func refresh_stats() -> void:[m
+ 	if lbl_stats == null:[m
+ 		return[m
+[31m-	lbl_stats.text = "ДЕНЬ %d  •  Талоны: %d  •  Золотые: %d\n%s: Ур. %d / %d  •  Рекорд: %s  •  Хтонь: %d" % [[m
+[31m-		GameState.story_day, GameState.talony, GameState.gold_talony, GameState.get_rank_title(), GameState.get_base_total_level(), GameState.get_base_max_level(), GameState.format_time(GameState.best_time), GameState.best_kills[m
+[32m+[m	[32mlbl_stats.text = "ДЕНЬ %d     ■ %d тал.     ◆ %d золотых\n%s: Ур. %d / %d     •     Рекорд: %s" % [[m
+[32m+[m		[32mGameState.story_day,[m
+[32m+[m		[32mGameState.talony,[m
+[32m+[m		[32mGameState.gold_talony,[m
+[32m+[m		[32mGameState.get_rank_title(),[m
+[32m+[m		[32mGameState.get_base_total_level(),[m
+[32m+[m		[32mGameState.get_base_max_level(),[m
+[32m+[m		[32mGameState.format_time(GameState.best_time)[m
+ 	][m
+ 	if btn_play != null:[m
+ 		btn_play.text = "В БОЙ — ДЕНЬ %d (ДВОР)" % GameState.story_day if GameState.story_day > 1 else "В БОЙ — ДВОР ПАНЕЛЕК"[m
+[36m@@ -88,11 +133,11 @@[m [mfunc refresh_stats() -> void:[m
+ 		if nxt.is_empty():[m
+ 			btn_base.text = "БАЗА: %s ★" % GameState.get_rank_title()[m
+ 		else:[m
+[31m-			btn_base.text = "БАЗА: %s → «%s» за %d ТАЛ." % [GameState.get_rank_title(), String(nxt.get("title", "")), int(nxt.get("cost", 0))][m
+[32m+[m			[32mbtn_base.text = "БАЗА: %s → %s" % [GameState.get_rank_title(), String(nxt.get("title", ""))][m
+ 	if btn_ach != null:[m
+[31m-		btn_ach.text = "ДОСКА ПОЧЁТА (%d / %d)" % [GameState.get_unlocked_count(), GameData.ACHIEVEMENTS.size()][m
+[32m+[m		[32mbtn_ach.text = "ДОСКА\nПОЧЁТА %d/%d" % [GameState.get_unlocked_count(), GameData.ACHIEVEMENTS.size()][m
+ 	if btn_music != null:[m
+[31m-		btn_music.text = "♪ МУЗЫКА: %s" % AudioSynth.get_track_label().to_upper()[m
+[32m+[m		[32mbtn_music.text = "♪  %s   •   ON" % AudioSynth.get_track_label().to_upper()[m
+ [m
+ func _process(delta: float) -> void:[m
+ 	time_acc += delta[m
+[36m@@ -108,21 +153,24 @@[m [mfunc _draw() -> void:[m
+ 	var bg := SpriteCache.get_bg(BG_PATH)[m
+ 	if bg != null:[m
+ 		SpriteCache.draw_cover(self, bg, sz)[m
+[31m-		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.03, 0.07, 0.44), true)[m
+[32m+[m		[32mdraw_rect(Rect2(Vector2.ZERO, sz), Color(0.035, 0.025, 0.045, 0.42), true)[m
+ 		_draw_portrait(sz)[m
+ 	else:[m
+ 		draw_rect(Rect2(Vector2.ZERO, sz), SovietTheme.COL_BG_DARK, true)[m
+[32m+[m	[32m# Лёгкое плёночное зерно и летящий пепел из HTML-концепта.[m
+ 	for e in embers:[m
+[31m-		var ep := Vector2(float(e["x"]) * sz.x + sin(time_acc * 2.0 + float(e["phase"])) * 12.0, float(e["y"]) * sz.y)[m
+[31m-		draw_circle(ep, float(e["size"]), Color(0.95, 0.45, 0.20, 0.38))[m
+[32m+[m		[32mvar ep := Vector2(float(e["x"]) * sz.x + sin(time_acc * 1.8 + float(e["phase"])) * 10.0, float(e["y"]) * sz.y)[m
+[32m+[m		[32mdraw_circle(ep, float(e["size"]), Color(0.95, 0.48, 0.22, 0.34))[m
+ [m
+ func _draw_portrait(sz: Vector2) -> void:[m
+ 	var tex := SpriteCache.get_tex(BABKA_PORTRAIT)[m
+ 	if tex == null or portrait_slot == null or portrait_slot.size.y <= 1.0:[m
+ 		return[m
+[31m-	var bob := sin(time_acc * 2.4) * 4.0[m
+[31m-	var h := minf(portrait_slot.size.y * 0.98, sz.y * 0.22)[m
+[31m-	var target := Vector2(h * 380.0 / 460.0, h)[m
+[32m+[m	[32mvar bob := sin(time_acc * 2.4) * 3.0[m
+[32m+[m	[32mvar h := minf(portrait_slot.size.y * 0.96, sz.y * 0.34)[m
+[32m+[m	[32mvar target := Vector2(h * 0.88, h)[m
+ 	var p := Vector2(portrait_slot.global_position.x + portrait_slot.size.x * 0.5, portrait_slot.global_position.y + portrait_slot.size.y * 0.5 + bob)[m
+[31m-	draw_circle(p + Vector2(0.0, target.y * 0.10), target.x * 0.62, Color(0.98, 0.72, 0.30, 0.14))[m
+[32m+[m	[32m# Закатный ореол за персонажем, как в макете.[m
+[32m+[m	[32mdraw_circle(p + Vector2(0.0, target.y * 0.04), target.x * 0.72, Color(0.98, 0.48, 0.18, 0.16))[m
+[32m+[m	[32mdraw_circle(p + Vector2(0.0, target.y * 0.04), target.x * 0.52, Color(1.0, 0.68, 0.28, 0.10))[m
+ 	SpriteCache.draw_fitted(self, tex, p, target, Color.WHITE, false)[m
