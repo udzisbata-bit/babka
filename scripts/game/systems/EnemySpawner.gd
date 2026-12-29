@@ -92,16 +92,32 @@ func _next_boss_time(cfg: Dictionary) -> float:
 	return t if t > 0.0 else -1.0
 
 func _update_boss_warning(world: GameWorld) -> void:
+	if endless_mode or boss_spawned:
+		return
+
+	var progress := -1.0
 	var t := _next_boss_time(world.stage_cfg)
-	var left := t - world.elapsed
-	if t < 0.0 or left > WARNING_TIME or left <= 0.0:
+	if t >= 0.0:
+		var left := t - world.elapsed
+		if left > 0.0 and left <= WARNING_TIME:
+			progress = 1.0 - clampf(left / WARNING_TIME, 0.0, 1.0)
+	else:
+		## На беговом этапе босс появляется по дистанции, а не по таймеру.
+		## 200 игровых единиц — примерно пять секунд до встречи при штатной скорости.
+		var target_dist := float(world.stage_cfg.get("target_distance", 0.0))
+		var warning_dist := float(world.stage_cfg.get("boss_warning_distance", 200.0))
+		var dist_left := target_dist - world.stage_mode.distance
+		if target_dist > 0.0 and dist_left > 0.0 and dist_left <= warning_dist:
+			progress = 1.0 - clampf(dist_left / warning_dist, 0.0, 1.0)
+
+	if progress < 0.0:
 		return
 	if not warning_active:
 		warning_active = true
 		AudioSynth.set_context("warning", world.stage_id)
 		world.hud.show_wave_banner("БОСС ПРИБЛИЖАЕТСЯ...")
-	## Лёгкая тряска, которая нарастает к появлению.
-	var power := lerpf(3.5, 1.2, left / WARNING_TIME)
+	## Лёгкая тряска нарастает по мере приближения босса.
+	var power := lerpf(1.2, 3.5, progress)
 	world.fx.shake_strength = maxf(world.fx.shake_strength, power)
 
 func _update_mid_bosses(world: GameWorld) -> void:
