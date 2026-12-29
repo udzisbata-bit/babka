@@ -202,7 +202,8 @@ func refresh() -> void:
 
 	SovietTheme.clear_children(list_box)
 	for item in BaseData.get_buildings_for(active_location, GameState.base_rank):
-		list_box.add_child(_make_building_card(item))
+		if not BaseData.ENDLESS.has(String(item["id"])):  # кухня и кладовка живут в коммуналке
+			list_box.add_child(_make_building_card(item))
 
 func _make_locked_card(item: Dictionary) -> Control:
 	var need := BaseData.get_required_rank_title(String(item["id"]))

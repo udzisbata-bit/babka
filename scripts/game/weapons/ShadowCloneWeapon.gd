@@ -2,7 +2,7 @@ class_name ShadowCloneWeapon
 extends WeaponBase
 
 ## Теневое клонирование (аниме-способность): призывает до 3 теневых двойников Бабы Зины,
-## которые движутся за ней со шлейфом и синхронно атакуют ближайшую нечисть.
+## которые кружат рядом и синхронно атакуют ближайшую нечисть.
 
 func _clone_count(lv: int, player: PlayerBabka) -> int:
 	return mini(3, 1 + int((lv - 1) / 2)) + (1 if player.get_extra_projectiles() >= 2 else 0)
@@ -11,9 +11,9 @@ func update(delta: float, lv: int, player: PlayerBabka, world: GameWorld) -> voi
 	var t := float(state.get("time", 0.0)) + delta
 	state["time"] = t
 
-	var clones := _ensure_clones(_clone_count(lv, player))
+	var clones := _ensure_clones(_clone_count(lv, player), player.global_position)
 
-	# Плавное следование клонов за бабкой по смещённым точкам + короткий шлейф
+	# Плавное следование клонов за бабкой по смещённым точкам
 	for i in range(clones.size()):
 		var c: Dictionary = clones[i]
 		var ang := t * 1.4 + TAU * float(i) / maxf(1.0, float(clones.size()))
@@ -22,10 +22,6 @@ func update(delta: float, lv: int, player: PlayerBabka, world: GameWorld) -> voi
 		var prev: Vector2 = c["pos"]
 		c["pos"] = prev.lerp(target_pos, clampf(delta * 6.5, 0.0, 1.0))
 		c["facing"] = player.facing_dir
-		var trail: Array = c["trail"]
-		trail.append(prev)
-		if trail.size() > 4:
-			trail.pop_front()
 
 	# Теневая атака (удар по ближайшим врагам + пуск теневого мандарина)
 	cd -= delta
@@ -44,37 +40,32 @@ func update(delta: float, lv: int, player: PlayerBabka, world: GameWorld) -> voi
 
 	state["pulse"] = maxf(0.0, float(state.get("pulse", 0.0)) - delta)
 
+## Клоны — полупрозрачные копии спрайта Бабы Зины: те же кадры ходьбы и удара, фиолетовый тон.
 func draw_back(canvas: CanvasItem, lv: int, player: PlayerBabka) -> void:
-	var clones := _ensure_clones(_clone_count(lv, player))
+	var clones := _ensure_clones(_clone_count(lv, player), player.global_position)
+	var walk := SpriteCache.get_frames(PlayerBabka.WALK_PREFIX, PlayerBabka.WALK_FRAMES)
+	if walk.is_empty():
+		return
+	var attack := SpriteCache.get_frames(PlayerBabka.ATTACK_PREFIX, PlayerBabka.ATTACK_FRAMES)
 	var pulse := float(state.get("pulse", 0.0))
-	for c in clones:
-		var local_pos: Vector2 = (c["pos"] as Vector2) - player.global_position
-		var trail: Array = c["trail"]
-		for idx in range(trail.size()):
-			var tp: Vector2 = (trail[idx] as Vector2) - player.global_position
-			var a := float(idx + 1) / float(trail.size() + 1) * 0.26
-			canvas.draw_circle(tp, 14.0, Color(0.55, 0.16, 0.88, a))
+	var box := Vector2(PlayerBabka.BABKA_HEIGHT, PlayerBabka.BABKA_HEIGHT)
+	for i in range(clones.size()):
+		var c: Dictionary = clones[i]
+		var feet: Vector2 = (c["pos"] as Vector2) - player.global_position + Vector2(0.0, PlayerBabka.FEET_Y)
+		var flip: bool = (c["facing"] as Vector2).x < -0.15
+		var tex: Texture2D = walk[PlayerBabka.IDLE_FRAME]
+		if pulse > 0.0 and not attack.is_empty():
+			var p := 1.0 - clampf(pulse / 0.22, 0.0, 1.0)
+			tex = attack[clampi(int(p * attack.size()), 0, attack.size() - 1)]
+		elif player.is_moving:
+			tex = walk[int(player.walk_phase / (PI * 0.5) + i * 2) % walk.size()]
+		SpriteCache.draw_feet(canvas, tex, feet, box, PlayerBabka.FOOT_FRAC, Color(0.62, 0.42, 1.0, 0.7), flip)
 
-		var glow_r := 24.0 + pulse * 28.0
-		canvas.draw_circle(local_pos, glow_r, Color(0.45, 0.12, 0.78, 0.26 + pulse * 0.8))
-		canvas.draw_arc(local_pos, 22.0, 0.0, TAU, 20, Color(0.95, 0.22, 0.42, 0.75), 2.0)
-		# Силуэт теневого клона Бабы Зины (платок + телогрейка + светящиеся аниме-глаза)
-		var sil := Color(0.10, 0.05, 0.16, 0.88)
-		canvas.draw_circle(local_pos + Vector2(0.0, 14.0), 14.0, Color(0.04, 0.01, 0.08, 0.45))
-		canvas.draw_colored_polygon(PackedVector2Array([
-			local_pos + Vector2(-13.0, 13.0),
-			local_pos + Vector2(13.0, 13.0),
-			local_pos + Vector2(9.0, -4.0),
-			local_pos + Vector2(-9.0, -4.0)
-		]), sil)
-		canvas.draw_circle(local_pos + Vector2(0.0, -9.0), 13.0, Color(0.32, 0.06, 0.18, 0.92))
-		canvas.draw_circle(local_pos + Vector2(-4.2, -9.5), 2.3, Color(1.0, 0.24, 0.36, 0.98))
-		canvas.draw_circle(local_pos + Vector2(4.2, -9.5), 2.3, Color(1.0, 0.24, 0.36, 0.98))
-
-func _ensure_clones(count: int) -> Array:
+## Новый клон появляется из самой бабки, а не из нулевой точки карты.
+func _ensure_clones(count: int, spawn_pos: Vector2) -> Array:
 	var clones: Array = state.get("clones", [])
 	while clones.size() < count:
-		clones.append({"pos": Vector2.ZERO, "facing": Vector2.RIGHT, "trail": []})
+		clones.append({"pos": spawn_pos, "facing": Vector2.RIGHT})
 	if clones.size() > count:
 		clones.resize(count)
 	state["clones"] = clones

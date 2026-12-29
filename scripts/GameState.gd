@@ -39,6 +39,10 @@ var base_levels: Dictionary = {
 }
 ## Ранг жилплощади: 0 = коммуналка, 1 = своя квартира, 2 = дача (BaseData.RANKS).
 var base_rank: int = 0
+var base_jobs: Dictionary = {}   # id -> unix-время окончания стройки
+var base_bank: Dictionary = {}   # id -> накопленные, но не забранные талоны
+var base_last: Dictionary = {}   # id -> unix-время последнего подсчёта дохода
+var selected_hero: String = "zina"
 
 func _ready() -> void:
 	load_game()
@@ -72,6 +76,60 @@ func upgrade_base(building_id: String) -> bool:
 	save_game()
 	changed.emit()
 	return true
+
+# ================= Коммуналка: доход и стройка =================
+
+## Досчитывает доход до момента until (не больше INCOME_CAP_HOURS часов в копилке).
+func _accrue(id: String, until: float) -> void:
+	var rate := float(BaseData.ENDLESS[id]["income"]) * float(get_base_level(id))
+	var last := float(base_last.get(id, until))
+	var bank := float(base_bank.get(id, 0.0)) + rate * maxf(0.0, until - last) / 3600.0
+	base_bank[id] = minf(bank, rate * BaseData.INCOME_CAP_HOURS)
+	base_last[id] = maxf(last, until)
+
+## Вызывается экраном базы: копит доход и завершает готовые стройки.
+func tick_base() -> void:
+	var now := Time.get_unix_time_from_system()
+	var finished := false
+	for id in BaseData.ENDLESS.keys():
+		if base_jobs.has(id) and now >= float(base_jobs[id]):
+			_accrue(id, float(base_jobs[id]))
+			base_levels[id] = get_base_level(id) + 1
+			base_jobs.erase(id)
+			finished = true
+		_accrue(id, now)
+	if finished:
+		save_game()
+		changed.emit()
+
+func start_build(id: String) -> bool:
+	tick_base()
+	var cost := get_base_upgrade_cost(id)
+	if base_jobs.has(id) or cost <= 0 or talony < cost:
+		return false
+	talony -= cost
+	var sec := BaseData.get_build_seconds(get_base_level(id) + 1)
+	base_jobs[id] = Time.get_unix_time_from_system() + sec
+	tick_base()
+	save_game()
+	changed.emit()
+	return true
+
+func get_build_left(id: String) -> int:
+	return maxi(0, int(ceil(float(base_jobs.get(id, 0.0)) - Time.get_unix_time_from_system())))
+
+func get_pending_income(id: String) -> int:
+	return int(float(base_bank.get(id, 0.0)))
+
+func collect_income(id: String) -> int:
+	tick_base()
+	var sum := get_pending_income(id)
+	if sum <= 0:
+		return 0
+	base_bank[id] = float(base_bank[id]) - sum
+	add_talony(sum)
+	save_game()
+	return sum
 
 func get_base_bonuses() -> Dictionary:
 	return BaseData.compute_bonuses(base_levels, base_rank)
@@ -253,7 +311,11 @@ func save_game() -> void:
 		"unlocked_stages": unlocked_stages,
 		"meta_upgrades": meta_upgrades,
 		"base_levels": base_levels,
-		"base_rank": base_rank
+		"base_rank": base_rank,
+		"base_jobs": base_jobs,
+		"base_bank": base_bank,
+		"base_last": base_last,
+		"selected_hero": selected_hero
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
@@ -295,6 +357,10 @@ func load_game() -> void:
 		for k in (data["base_levels"] as Dictionary).keys():
 			base_levels[k] = int(data["base_levels"][k])
 	base_rank = clampi(int(data.get("base_rank", 0)), 0, BaseData.get_max_rank())
+	base_jobs = data.get("base_jobs", {})
+	base_bank = data.get("base_bank", {})
+	base_last = data.get("base_last", {})
+	selected_hero = String(data.get("selected_hero", "zina"))
 	# старое сохранение, где дача/комнаты уже были построены до системы рангов
 	if base_rank < 2:
 		for bid in BaseData.MIN_RANK.keys():

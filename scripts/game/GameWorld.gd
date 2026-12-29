@@ -51,6 +51,8 @@ var game_over_ui: GameOverUI
 var pause_ui: PauseUI
 var ad_toast_lbl: Label
 var _victory_ui_t: float = 0.0
+var _pirozhok_used: bool = false
+var _jar_used: bool = false
 
 func _ready() -> void:
 	stage_cfg = StagesData.get_stage(stage_id)
@@ -158,6 +160,7 @@ func _process(delta: float) -> void:
 		return
 
 	elapsed += delta
+	_base_perks()
 	stage_mode.update(delta, player, camera, self)
 	courtyard.road_scroll = stage_mode.scroll_offset
 	if elapsed >= 180.0:
@@ -224,6 +227,21 @@ func spawn_shadow_bolt(pos: Vector2, dir: Vector2, dmg: float) -> void:
 	p.setup_custom(pos, dir, dmg, 460.0, 9.5, 1.4, "bolt", true, null, 1)
 	add_child(p)
 	projectiles.append(p)
+
+## Награды 5-го уровня построек коммуналки: по одному разу за забег.
+func _base_perks() -> void:
+	if not _pirozhok_used and GameState.get_base_level("kitchen") >= BaseData.PERK_LEVEL and player.hp > 0.0 and player.hp < player.max_hp * 0.35:
+		_pirozhok_used = true
+		player.hp = minf(player.max_hp, player.hp + player.max_hp * 0.4)
+		fx.spawn_particles(player.global_position, Color(1.0, 0.8, 0.3, 1.0), 24)
+		AudioSynth.play_sfx("levelup", 0.03, 0.0)
+	if not _jar_used and elapsed >= 6.0 and not enemies.is_empty() and GameState.get_base_level("stash") >= BaseData.PERK_LEVEL:
+		_jar_used = true
+		for e in enemies.duplicate():
+			if is_instance_valid(e) and e.hp > 0.0 and e.global_position.distance_to(player.global_position) < 420.0:
+				fx.spawn_particles(e.global_position, Color(0.5, 0.9, 0.3, 1.0), 10)
+				e.take_damage(60.0, (e.global_position - player.global_position).normalized(), 220.0)
+		add_screen_shake(8.0)
 
 func spawn_pickup(kind: String, pos: Vector2, value: int) -> void:
 	if pickups.size() > 140 and kind == "xp":

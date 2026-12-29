@@ -7,6 +7,22 @@ extends RefCounted
 
 const MAX_LEVEL := 5
 
+## Коммуналка: постройки без потолка уровней, с доходом и стройкой по времени.
+## base_cost — цена 1-го уровня, дальше x COST_GROWTH; income — талонов в час за уровень.
+const ENDLESS := {
+	"kitchen": {"base_cost": 40.0, "income": 4.0, "perk": "Уровень 5: пирожок раз за забег лечит 40% HP"},
+	"stash": {"base_cost": 50.0, "income": 6.0, "perk": "Уровень 5: банка бьёт по нечисти в начале боя"}
+}
+const COST_GROWTH := 1.5
+const INCOME_CAP_HOURS := 8.0
+const PERK_LEVEL := 5
+
+## Секунды стройки до уровня target_level: 1-2 сразу, дальше 1, 2, 4... минут, максимум 4 часа.
+static func get_build_seconds(target_level: int) -> int:
+	if target_level <= 2:
+		return 0
+	return int(minf(60.0 * pow(2.0, target_level - 3), 14400.0))
+
 const LOCATIONS := [
 	{
 		"id": "apartment",
@@ -180,6 +196,8 @@ static func get_building(building_id: String) -> Dictionary:
 	return {}
 
 static func get_upgrade_cost(building_id: String, current_level: int) -> int:
+	if ENDLESS.has(building_id):
+		return int(round(float(ENDLESS[building_id]["base_cost"]) * pow(COST_GROWTH, maxi(current_level, 0))))
 	var b := get_building(building_id)
 	var costs: Array = b.get("costs", [])
 	if current_level < 0 or current_level >= costs.size():
@@ -215,7 +233,9 @@ static func compute_bonuses(levels: Dictionary, rank: int = 0) -> Dictionary:
 			continue
 		var bon: Dictionary = b.get("bonus", {})
 		for k in bon.keys():
-			out[k] = float(out[k]) + float(bon[k]) * float(lv)
+			# HP растёт без потолка, остальное у бесконечных построек — до 10-го уровня.
+			var eff := mini(lv, 10) if (ENDLESS.has(bid) and k != "max_hp") else lv
+			out[k] = float(out[k]) + float(bon[k]) * float(eff)
 		if bid == "cat_corner":
 			out["bonus_chests"] = int(out["bonus_chests"]) + get_cat_extra_chests(lv)
 		elif bid == "cellar" and lv >= 1:
@@ -230,7 +250,7 @@ static func compute_bonuses(levels: Dictionary, rank: int = 0) -> Dictionary:
 static func get_total_levels(levels: Dictionary) -> int:
 	var total := 0
 	for b in BUILDINGS:
-		total += int(levels.get(String(b["id"]), 0))
+		total += mini(int(levels.get(String(b["id"]), 0)), MAX_LEVEL)
 	return total
 
 static func get_max_total_levels(rank: int = 99) -> int:
