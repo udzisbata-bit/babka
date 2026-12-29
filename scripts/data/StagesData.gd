@@ -74,7 +74,7 @@ const CUTSCENES := {
 		{
 			"speaker": "БАБА ЗИНА",
 			"text": "До меня дошёл слух: нечисть этой ночью собирается на Сабес. Все черти ещё спят по подвалам — выйду-ка я первой и встречу их прямо во дворе!",
-			"bg": "courtyard.jpg", "portrait": "babka_walk_3.png", "tint": Color(0.08, 0.06, 0.14, 1.0)
+			"bg": "courtyard.jpg", "portrait": "babka_walk_4.png", "tint": Color(0.08, 0.06, 0.14, 1.0)
 		},
 		{
 			"speaker": "БАБА ЗИНА",
@@ -96,14 +96,14 @@ const CUTSCENES := {
 		{
 			"speaker": "БАБА ЗИНА",
 			"text": "Поздно, участковый — протокол получай скалкой! Двор зачищен, выдвигаюсь на дорогу, пока остальная нечисть не стянулась на Сабес.",
-			"bg": "courtyard.jpg", "portrait": "babka_walk_3.png", "tint": Color(0.18, 0.10, 0.08, 1.0)
+			"bg": "courtyard.jpg", "portrait": "babka_walk_4.png", "tint": Color(0.18, 0.10, 0.08, 1.0)
 		}
 	],
 	"intro_road": [
 		{
 			"speaker": "БАБА ЗИНА",
 			"text": "Выбралась на дорогу — на востоке уже занимается день. Самое время добежать до Сабеса прежде всех и перехватить хтонь по пути!",
-			"bg": "courtyard.jpg", "portrait": "babka_walk_3.png", "tint": Color(0.24, 0.13, 0.07, 1.0)
+			"bg": "courtyard.jpg", "portrait": "babka_walk_4.png", "tint": Color(0.24, 0.13, 0.07, 1.0)
 		},
 		{
 			"speaker": "ТЕНЬ БАБЫ ЗИНЫ",
@@ -147,7 +147,7 @@ const CUTSCENES := {
 		{
 			"speaker": "БАБА ЗИНА",
 			"text": "Пятилетка выполнена досрочно! Дорога чистая, Сабес разогнан — но хтонь ещё не знает, что будет завтра!",
-			"bg": "courtyard.jpg", "portrait": "babka_walk_3.png", "tint": Color(0.22, 0.13, 0.07, 1.0)
+			"bg": "courtyard.jpg", "portrait": "babka_walk_4.png", "tint": Color(0.22, 0.13, 0.07, 1.0)
 		}
 	]
 }

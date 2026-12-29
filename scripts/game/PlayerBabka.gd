@@ -288,30 +288,48 @@ func _draw_puppet(bob: float, mod: Color, flip_x: bool) -> void:
 		draw_texture_rect(tex, Rect2(-pivot.x, -pivot.y, float(tex.get_width()), float(tex.get_height())), false, mod)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-# ================= 4-кадровая анимация ходьбы (assets/sprites/babka_walk_*.png) =================
+# ================= Анимация: 8 кадров ходьбы + 6 кадров удара скалкой =================
+# Лист режет tools/walk_cycle.py --sets "babka_walk_:8,babka_attack_:6" (общий холст + линия опоры).
 
-const WALK_FRAME_FILES := ["babka_walk_0.png", "babka_walk_1.png", "babka_walk_2.png", "babka_walk_3.png"]
-const WALK_FRAME_SIZE := Vector2(380.0, 460.0)
-const WALK_DRAW_H := 74.0
+const WALK_PREFIX := "babka_walk_"
+const WALK_FRAMES := 8
+const ATTACK_PREFIX := "babka_attack_"
+const ATTACK_FRAMES := 6
+const IDLE_FRAME := 4                 # кадр с ногами вместе — стойка на месте и портреты
+const BABKA_HEIGHT := 90.0            # сторона кадра на экране, px (арт внутри ~74 px, как было)
+const FEET_Y := 22.0                  # линия опоры — там же, где тень под ногами
+const FOOT_FRAC := 0.9643             # ступни в кадре: 216/224 (см. --foot 8 у walk_cycle.py)
 
 var _walk_frames: Array[Texture2D] = []
-var _walk_checked: bool = false
+var _attack_frames: Array[Texture2D] = []
+var _frames_checked: bool = false
+
+func _check_frames() -> void:
+	if _frames_checked:
+		return
+	_frames_checked = true
+	_walk_frames = SpriteCache.get_frames(WALK_PREFIX, WALK_FRAMES)
+	_attack_frames = SpriteCache.get_frames(ATTACK_PREFIX, ATTACK_FRAMES)
 
 func _get_walk_frames() -> Array[Texture2D]:
-	if not _walk_checked:
-		_walk_checked = true
-		for f in WALK_FRAME_FILES:
-			var tex := SpriteCache.get_tex(String(f))
-			if tex == null:
-				_walk_frames.clear()
-				return _walk_frames
-			_walk_frames.append(tex)
+	_check_frames()
 	return _walk_frames
+
+## В арте скалка уже в руках — рисовать сверху отдельный летящий спрайт скалки не нужно.
+func uses_attack_frames() -> bool:
+	_check_frames()
+	return not _attack_frames.is_empty()
 
 func _draw_walk_frames(mod: Color, flip_x: bool, bob: float) -> void:
 	var frames := _get_walk_frames()
 	if frames.is_empty():
 		return
-	var idx := (int(walk_phase / (PI * 0.5)) % frames.size()) if is_moving else 3
-	var draw_size := WALK_FRAME_SIZE * (WALK_DRAW_H / WALK_FRAME_SIZE.y)
-	SpriteCache.draw_fitted(self, frames[idx], Vector2(0.0, 22.0 + bob - draw_size.y * 0.5), draw_size, mod, flip_x)
+	var box := Vector2(BABKA_HEIGHT, BABKA_HEIGHT)
+	var feet := Vector2(0.0, FEET_Y + bob)
+	var prog := weapons.skalka_slash_progress()
+	if prog >= 0.0 and not _attack_frames.is_empty():
+		var aidx := clampi(int(prog * float(_attack_frames.size())), 0, _attack_frames.size() - 1)
+		SpriteCache.draw_feet(self, _attack_frames[aidx], feet, box, FOOT_FRAC, mod, flip_x)
+		return
+	var widx := (int(walk_phase / (PI * 0.5)) % frames.size()) if is_moving else IDLE_FRAME % frames.size()
+	SpriteCache.draw_feet(self, frames[widx], feet, box, FOOT_FRAC, mod, flip_x)

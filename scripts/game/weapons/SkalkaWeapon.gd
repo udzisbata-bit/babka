@@ -4,6 +4,7 @@ extends WeaponBase
 ## Скалка: ближний круговой удар с отбрасыванием и спрайтом skalka.png.
 
 const PIN_AXIS_ANGLE := -0.719
+const SLASH_TIME := 0.20   # длительность взмаха: столько же играет покадровая анимация удара
 
 func update(delta: float, lv: int, player: PlayerBabka, world: GameWorld) -> void:
 	state["slash_timer"] = maxf(0.0, float(state.get("slash_timer", 0.0)) - delta)
@@ -17,7 +18,8 @@ func update(delta: float, lv: int, player: PlayerBabka, world: GameWorld) -> voi
 	var both := lv >= 4
 	var dmg := (18.0 + float(lv) * 7.5) * player.get_effective_damage_mult()
 
-	state["slash_timer"] = 0.20
+	state["slash_timer"] = SLASH_TIME
+	state["slash_len"] = SLASH_TIME
 	state["slash_radius"] = radius
 	state["slash_both"] = both
 	state["slash_dir"] = dir
@@ -26,11 +28,11 @@ func update(delta: float, lv: int, player: PlayerBabka, world: GameWorld) -> voi
 	AudioSynth.play_sfx("hit", 0.09, 0.0)
 	world.add_screen_shake(3.0)
 
-func draw_front(canvas: CanvasItem, _lv: int, _player: PlayerBabka) -> void:
+func draw_front(canvas: CanvasItem, _lv: int, player: PlayerBabka) -> void:
 	var timer: float = float(state.get("slash_timer", 0.0))
 	if timer <= 0.0:
 		return
-	var progress := 1.0 - (timer / 0.20)
+	var progress := 1.0 - (timer / maxf(0.01, float(state.get("slash_len", SLASH_TIME))))
 	var alpha := clampf(1.0 - progress, 0.0, 1.0)
 	var dir: Vector2 = state.get("slash_dir", Vector2.RIGHT)
 	var base_ang := dir.angle()
@@ -41,8 +43,10 @@ func draw_front(canvas: CanvasItem, _lv: int, _player: PlayerBabka) -> void:
 	if both:
 		_draw_arc_pair(canvas, r, base_ang + PI, progress, alpha)
 
+	# Если у Бабы Зины есть покадровый удар (babka_attack_*.png) — скалка уже нарисована в арте,
+	# отдельный спрайт скалки сверху даёт «две скалки», поэтому его пропускаем. Дуги свиста остаются.
 	var pin_tex := SpriteCache.get_tex("skalka.png")
-	if pin_tex != null:
+	if pin_tex != null and not player.uses_attack_frames():
 		var pin_ang := base_ang + lerpf(-1.25, 1.25, progress)
 		_draw_pin(canvas, pin_tex, pin_ang, r, alpha)
 		if both:

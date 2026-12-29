@@ -4,7 +4,7 @@ extends Control
 ## Главное меню «Последняя пятилетка»: закатный двор + Баба Зина крупным планом.
 
 const BG_PATH := "courtyard.jpg"
-const BABKA_PORTRAIT := "babka_walk_3.png"
+const BABKA_PORTRAIT := "babka_walk_4.png"
 
 signal play_pressed
 signal stages_pressed

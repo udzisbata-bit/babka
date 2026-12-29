@@ -44,6 +44,15 @@ func draw_front(canvas: CanvasItem, player: PlayerBabka) -> void:
 			(active[id] as WeaponBase).draw_front(canvas, lv, player)
 
 func is_skalka_slashing() -> bool:
-	if active.has("skalka"):
-		return float((active["skalka"] as WeaponBase).state.get("slash_timer", 0.0)) > 0.0
-	return false
+	return skalka_slash_progress() >= 0.0
+
+## Прогресс удара скалкой 0..1, или -1.0, если удара сейчас нет.
+## Нужен, чтобы PlayerBabka проигрывала 6 кадров взмаха синхронно с хитбоксом.
+func skalka_slash_progress() -> float:
+	if not active.has("skalka"):
+		return -1.0
+	var st: Dictionary = (active["skalka"] as WeaponBase).state
+	var timer: float = float(st.get("slash_timer", 0.0))
+	if timer <= 0.0:
+		return -1.0
+	return clampf(1.0 - timer / maxf(0.01, float(st.get("slash_len", 0.2))), 0.0, 1.0)

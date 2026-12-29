@@ -276,7 +276,7 @@ func _draw() -> void:
 			else:
 				_draw_cat(center + Vector2(0.0, 24.0), 1.35)
 		"home_pair":
-			var babka_tex := SpriteCache.get_tex("babka_walk_3.png")
+			var babka_tex := SpriteCache.get_tex("babka_walk_4.png")
 			if babka_tex != null:
 				SpriteCache.draw_fitted(self, babka_tex, center + Vector2(-72.0, sin(anim_t * 2.6) * 5.0), Vector2(max_h * 0.92, max_h * 0.92), Color.WHITE, false)
 			_draw_cat(center + Vector2(96.0, 58.0), 1.05)
