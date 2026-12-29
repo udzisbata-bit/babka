@@ -31,7 +31,7 @@ func show_choices(level: int, cards: Array, free_rerolls: int, can_ad_reroll: bo
 		var col: Color = card["color"]
 
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(0, 112)
+		btn.custom_minimum_size = Vector2(0, 140)
 		btn.add_theme_stylebox_override("normal", SovietTheme.make_box(Color(0.18, 0.16, 0.21, 1.0), col, 2, 10, 14))
 		btn.add_theme_stylebox_override("hover", SovietTheme.make_box(Color(0.24, 0.20, 0.27, 1.0), SovietTheme.COL_GOLD, 3, 10, 14))
 		btn.add_theme_stylebox_override("pressed", SovietTheme.make_box(Color(0.30, 0.15, 0.18, 1.0), SovietTheme.COL_CREAM, 3, 10, 14))
