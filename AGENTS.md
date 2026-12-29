@@ -25,7 +25,7 @@
 - `scripts/game/weapons/` — модульное оружие (`WeaponBase.gd`, `WeaponManager.gd`, `SkalkaWeapon.gd`, `AvoskaWeapon.gd`, `MagnitofonWeapon.gd`, `ZagovorWeapon.gd`, `MandarinWeapon.gd`, `ShadowCloneWeapon.gd`).
 - `scripts/game/systems/` — системы боя: `EnemySpawner.gd`, `PickupSystem.gd`, `UpgradeSystem.gd`, `CombatFX.gd`.
 - `scripts/ui/` — экраны UI (`MainMenuUI`, `StageSelectUI`, `CutsceneUI`, `HudUI`, `LevelUpUI`, `PauseUI`, `GameOverUI`, `KioskShopUI`, `AchievementsUI`, `ShopStubUI`, `TouchJoystick`).
-- `tools/` — утилиты ассетов: `extract_assets.py` (резка одиночных тайлов с chroma-key листа), `walk_cycle.py` (лист анимации → кадры на общем холсте с линией опоры, `--sets` для нескольких серий, GIF-превью), `check_sprites.gd` (`godot --headless -s res://tools/check_sprites.gd` — проверка, что все `sprite`/`icon`/`portrait` лежат в `assets/`).
+- `tools/` — утилиты ассетов: `extract_assets.py` (резка одиночных тайлов с chroma-key листа), `walk_cycle.py` (лист анимации → кадры на общем холсте с линией опоры, `--sets` для нескольких серий, GIF-превью), `check_sprites.gd` (`godot --headless -s res://tools/check_sprites.gd` — проверка, что все `sprite`/`icon`/`portrait` и серии `walk/attack/death` лежат в `assets/`), `smoke_anim.tscn` (`godot --headless tools/smoke_anim.tscn --quit-after 8000` — headless-проверка, что боссы реально играют атаку, а труп доигрывает смерть и освобождается).
 
 ## Рецепты расширения (1–2 файла на задачу)
 
@@ -39,12 +39,22 @@
    - Положи PNG в `assets/sprites/` (если файла нет — сработает векторная отрисовка).
    - Лист с несколькими сериями кадров (ходьба + удар) режет `--sets "babka_walk_:8,babka_attack_:6"` —
      общий холст и общая линия опоры, чтобы переход «шаг -> взмах» был без скачка масштаба.
+     У боссов третья серия — смерть: `--sets "<boss>_attack_:6,<boss>_death_:6" --size 224 --foot 8`
+     даёт ту же линию опоры (строка 215 из 224), что и уже нарезанные `*_walk_*`, поэтому
+     перерезать ходьбу не нужно.
    - Для покадровой анимации ходьбы добавь `walk_prefix` (`"leshiy_walk_"` → файлы `leshiy_walk_0..N.png`),
      `walk_frames`, `walk_fps`, `walk_feet` (доля высоты кадра, где ступни) и `sprite_scale`
      (размер спрайта относительно `radius`, по умолчанию 3.1). Кадры режет `tools/walk_cycle.py`
      (общий квадратный холст + линия опоры), врагов нарисует `Enemy._draw()` через
      `SpriteCache.get_frames()` / `SpriteCache.draw_feet()`; босс при HP < 34% «впадает в ярость»
      (красный тинт, ускорение шага, дополнительное кольцо).
+   - Атака и смерть — те же поля по аналогии: `attack_prefix` / `attack_frames` / `attack_fps` /
+     `attack_len` и `death_prefix` / `death_frames` / `death_fps` / `death_len` (+ `melee_anim` —
+     пауза между контактными взмахами). Кадры лежат рядом в `assets/sprites/`, `queue_free()`
+     отложен, пока труп доигрывает каскад.
+   - Мини-копия босса как обычный враг — 1 запись в `ENEMIES` без `is_boss`, с теми же
+     `attack_prefix`/`death_prefix` и маленькими `radius`/`sprite_scale` (см. `upyr_small`,
+     `leshiy_small`), плюс id в `enemy_pool` и `mini_boss_id` этапа в `StagesData.STAGES`.
 
 3. **Новый бафф / множитель (`x2`, `x3`, ярость и т.д.):**
    - Добавь 1 запись в `GameData.BUFFS` (`dmg_mult`, `cd_mult`, `speed_mult`, `extra_proj`, `invuln`, `map_magnet`, `ring_r`).

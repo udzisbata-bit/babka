@@ -50,6 +50,7 @@ var level_up_ui: LevelUpUI
 var game_over_ui: GameOverUI
 var pause_ui: PauseUI
 var ad_toast_lbl: Label
+var _victory_ui_t: float = 0.0
 
 func _ready() -> void:
 	stage_cfg = StagesData.get_stage(stage_id)
@@ -144,6 +145,16 @@ func _process(delta: float) -> void:
 
 	if state != State.PLAYING:
 		joystick.reset_stick()
+		## Смерть босса: держим камеру на падающем трупе, чтобы каскад был виден,
+		## и на долю секунды задерживаем экран победы (пока доиграет анимация).
+		if state == State.VICTORY:
+			var anchor := camera_anchor()
+			camera.global_position = anchor
+			courtyard.focus_pos = anchor
+			if _victory_ui_t > 0.0:
+				_victory_ui_t = maxf(0.0, _victory_ui_t - delta)
+				if _victory_ui_t <= 0.0:
+					_refresh_game_over_screen()
 		return
 
 	elapsed += delta
@@ -221,6 +232,20 @@ func spawn_pickup(kind: String, pos: Vector2, value: int) -> void:
 	p.setup(kind, pos, value)
 	add_child(p)
 	pickups.append(p)
+
+## Точка, к которой прилипает камера: на победе — падающий труп босса (чтобы было видно
+## каскад смерти), иначе — обычный якорь режима (Баба Зина / дорожка).
+## Трупы уже исключены из `enemies` (hp = 0), поэтому ищем их среди детей мира.
+func camera_anchor() -> Vector2:
+	if stage_mode == null or player == null:
+		return Vector2.ZERO
+	var base := stage_mode.camera_anchor(player)
+	var kids: Array[Node] = get_children()
+	for i in range(kids.size() - 1, -1, -1):
+		var e := kids[i] as Enemy
+		if e != null and e.is_dying and e.is_boss and not e.is_queued_for_deletion():
+			return base.lerp(e.global_position, 0.8)
+	return base
 
 func _update_enemies(delta: float) -> void:
 	var is_runner := stage_mode is RunnerMode
@@ -350,9 +375,12 @@ func _trigger_game_over(victory: bool) -> void:
 	if victory:
 		AudioSynth.play_sfx("revive", 0.02, 0.0)
 		GameState.unlock_stage(String(stage_cfg.get("next_stage", "")))
+		## Экран победы показываем с паузой — столько живёт каскад смерти босса.
+		_victory_ui_t = 1.2
 	else:
 		AudioSynth.play_sfx("gameover", 0.02, 0.0)
-	_refresh_game_over_screen()
+		_victory_ui_t = 0.0
+		_refresh_game_over_screen()
 
 func _refresh_game_over_screen() -> void:
 	game_over_ui.update_screen(

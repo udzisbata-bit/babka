@@ -21,6 +21,11 @@ func _init() -> void:
 		var count := int(cfg.get("walk_frames", 0))
 		if prefix != "" and SpriteCache.get_frames(prefix, count).size() != count:
 			problems.append("враг %s: анимация %s0..%d.png неполная" % [id, prefix, count - 1])
+		for pair in [["attack_prefix", "attack_frames"], ["death_prefix", "death_frames"]]:
+			var p2 := String(cfg.get(pair[0], ""))
+			var c2 := int(cfg.get(pair[1], 0))
+			if p2 != "" and SpriteCache.get_frames(p2, c2).size() != c2:
+				problems.append("враг %s: анимация %s0..%d.png неполная" % [id, p2, c2 - 1])
 
 	for wid in GameData.WEAPONS.keys():
 		var icon := String(GameData.WEAPONS[wid].get("icon", ""))

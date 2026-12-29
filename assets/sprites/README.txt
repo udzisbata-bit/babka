@@ -13,10 +13,18 @@
 - skalka.png — скалка (анимация взмаха)
 - cat.png — Кот Барсик (его же грузит CutsceneUI: `"portrait": "cat"` →assets/sprites/cat.png)
 - upyr_boss.png + upyr_boss_walk_0..7.png — Упырь-Участковый (босс Этапа 1, 8-кадровый цикл ходьбы)
+- upyr_boss_attack_0..5.png / upyr_boss_death_0..5.png — тот же босс: взмах когтями и каскад
+  смерти (мертвец -> скелет -> куча праха с черепом)
 - leshiy.png + leshiy_walk_0..7.png — Гаражный Леший (босс Этапа 2, 8-кадровый цикл ходьбы)
-  Кадры задаются в GameData.ENEMIES: walk_prefix / walk_frames / walk_fps / walk_feet / sprite_scale,
-  анимацию играет Enemy.gd (SpriteCache.get_frames + draw_feet). Если кадров нет — статичный sprite,
-  если и его нет — процедурная отрисовка.
+- leshiy_attack_0..5.png / leshiy_death_0..5.png — удар по земле и смерть (древо -> пень)
+  Кадры задаются в GameData.ENEMIES: walk_prefix / walk_frames / walk_fps / walk_feet / sprite_scale
+  плюс attack_prefix / attack_frames / attack_fps / attack_len и death_prefix / death_frames /
+  death_fps / death_len. Анимацию играет Enemy.gd (SpriteCache.get_frames + draw_feet):
+  ходьба — всегда, атака — в момент контактного удара / выстрела / тарана, смерть — после
+  добивания (труп доигрывает каскад, hp уже 0, поэтому лут и цели не меняются).
+  Если кадров нет — статичный sprite, если и его нет — процедурная отрисовка.
+- upyr_small / leshiy_small — Упырь-малыш и Леший-малыш: обычная мелочь в волнах, нарезанная
+  из тех же серий (меньше radius и sprite_scale), со своей атакой и смертью. Отдельного арта не нужно.
 
 Заготовки, которые ещё не подключены к коду (SpriteCache подхватит по имени,
 когда добавишь поле sprite/icon):
@@ -52,8 +60,13 @@ walk_cycle.py — он приводит все кадры к одному ква
   --gif PATH      зацикленное превью для проверки тайминга (в репо не кладётся);
   --holes 42      вычищать белый фон в замкнутых просветах между рук и ног.
 
-Проверка, что все sprite/icon/portrait из данных игры лежат на диске:
+Проверка, что все sprite/icon/portrait из данных игры лежат на диске
+(включая серии attack_prefix/death_prefix):
   godot --headless --path . -s res://tools/check_sprites.gd
+
+Headless-проверка самих анимаций (атака в момент удара/выстрела/тарана,
+каскад смерти, отложенное освобождение трупа, мини-копии боссов):
+  godot --headless --path . tools/smoke_anim.tscn --quit-after 8000
 
 Зависимости: python3-pil, python3-numpy, python3-scipy.
 Новые PNG появятся в редакторе Godot сами — .import сгенерируются при первом открытии проекта.

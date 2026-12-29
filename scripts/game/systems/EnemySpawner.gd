@@ -96,11 +96,21 @@ func _trigger_chton_surge(world: GameWorld, threat: float) -> void:
 	for i in range(extra_elites):
 		var pos := world.stage_mode.get_spawn_pos(world.player.global_position, world.get_viewport_size(), GameWorld.CAMERA_ZOOM, i == 0)
 		world.spawn_enemy(String(pool[i % pool.size()]), pos, true)
+	## Набеги приводят мини-копию босса этапа — она всегда в пуле и сразу видна в толпе.
+	var mini_id := String(world.stage_cfg.get("mini_boss_id", ""))
+	if mini_id != "" and pool.has(mini_id):
+		var mpos := world.stage_mode.get_spawn_pos(world.player.global_position, world.get_viewport_size(), GameWorld.CAMERA_ZOOM, true)
+		world.spawn_enemy(mini_id, mpos, false)
 
 func _pick_enemy_type(pool: Array, elapsed: float, threat: float) -> String:
 	if pool.is_empty():
 		return "upyr"
 	var roll := randf()
+	## Редкая «мелочь с характером»: мини-копии боссов с той же покадровой атакой и смертью.
+	if pool.has("upyr_small") and elapsed > 45.0 and roll < minf(0.11, 0.05 + threat * 0.014):
+		return "upyr_small"
+	if pool.has("leshiy_small") and elapsed > 32.0 and roll < minf(0.13, 0.06 + threat * 0.016):
+		return "leshiy_small"
 	if pool.has("kikimora") and elapsed > 35.0 and roll < minf(0.32, 0.18 + threat * 0.04):
 		return "kikimora"
 	if pool.has("chert") and roll < minf(0.62, 0.42 + threat * 0.06):

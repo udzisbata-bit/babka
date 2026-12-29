@@ -25,10 +25,11 @@ const STAGES := [
 			"ВОЛНА 1: УПЫРИ ВЫШЛИ ИЗ ПОДЪЕЗДОВ",
 			"ВОЛНА 2: ИЗ ПОДВАЛА ЛЕЗУТ КИКИМОРЫ!",
 			"ВОЛНА 3: ХТОНЬ ОЗВЕРЕЛА — МОНСТРОВ БОЛЬШЕ!",
-			"ВОЛНА 4: НЕЧИСТЬ ИДЕТ СТЕНОЙ ИЗ ГАРАЖЕЙ!",
+			"ВОЛНА 4: ИЗ ПОДВАЛА ПОПОЛЗЛИ УПЫРИ-МАЛЫШИ!",
 			"ВОЛНА 5: СУМЕРКИ СГУЩАЮТСЯ — ДЕРЖИСЬ!"
 		],
-		"enemy_pool": ["upyr", "chert", "kikimora"],
+		"enemy_pool": ["upyr", "chert", "kikimora", "upyr_small"],
+		"mini_boss_id": "upyr_small",
 		"starting_weapons": ["skalka"],
 		"allowed_weapons": ["skalka", "avoska", "magnitofon", "zagovor", "mandarin", "shadow_clone"]
 	},
@@ -51,9 +52,11 @@ const STAGES := [
 			"",
 			"ДОРОЖКА 1: ВПЕРЁД НА САБЕС — ЛОВИ ВРАТА x2!",
 			"ДОРОЖКА 2: МАНДАРИНОВЫЙ ЗАЛП И КЛОНЫ!",
-			"ДОРОЖКА 3: ГАРАЖНЫЙ ЛЕШИЙ ПЕРЕКРЫЛ ТРАССУ!"
+			"ДОРОЖКА 3: ИЗ ГАРАЖЕЙ ПОПОЛЗЛИ ЛЕШИ-МАЛЫШИ!",
+			"ДОРОЖКА 4: ГАРАЖНЫЙ ЛЕШИЙ ПЕРЕКРЫЛ ТРАССУ!"
 		],
-		"enemy_pool": ["upyr", "chert", "kikimora"],
+		"enemy_pool": ["upyr", "chert", "kikimora", "leshiy_small"],
+		"mini_boss_id": "leshiy_small",
 		"starting_weapons": ["mandarin", "shadow_clone"],
 		"allowed_weapons": ["mandarin", "shadow_clone", "avoska", "magnitofon", "zagovor", "skalka"]
 	}

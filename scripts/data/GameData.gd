@@ -136,6 +136,8 @@ const ENEMIES := {
 	"leshiy": {
 		"name": "Гаражный Леший", "ai": "charger", "sprite": "leshiy.png", "is_boss": true,
 		"walk_prefix": "leshiy_walk_", "walk_frames": 8, "walk_fps": 8.5, "walk_feet": 0.964, "sprite_scale": 3.6,
+		"attack_prefix": "leshiy_attack_", "attack_frames": 6, "attack_fps": 14.0, "attack_len": 0.55,
+		"death_prefix": "leshiy_death_", "death_frames": 6, "death_fps": 6.0, "death_len": 1.05,
 		"hp": 420.0, "speed": 72.0, "spd_cap": 20.0, "spd_gain": 3.0,
 		"dmg": 18.0, "dmg_gain": 2.0, "radius": 34.0, "xp": 90,
 		"talon_chance": 1.0, "talon_val": 25, "anim_spd": 3.6,
@@ -144,11 +146,37 @@ const ENEMIES := {
 	"upyr_boss": {
 		"name": "Упырь-Участковый", "ai": "boss_ranged", "sprite": "upyr_boss.png", "is_boss": true,
 		"walk_prefix": "upyr_boss_walk_", "walk_frames": 8, "walk_fps": 8.0, "walk_feet": 0.964, "sprite_scale": 3.6,
+		"attack_prefix": "upyr_boss_attack_", "attack_frames": 6, "attack_fps": 14.0, "attack_len": 0.55,
+		"death_prefix": "upyr_boss_death_", "death_frames": 6, "death_fps": 6.0, "death_len": 1.05,
 		"hp": 680.0, "speed": 68.0, "spd_cap": 20.0, "spd_gain": 3.0,
 		"dmg": 22.0, "dmg_gain": 2.4, "radius": 38.0, "xp": 150,
 		"talon_chance": 1.0, "talon_val": 40, "anim_spd": 3.4,
 		"range_dist": 260.0, "fire_min": 1.8, "fire_max": 2.6,
 		"vec_body": Color(0.30, 0.32, 0.44, 1.0), "vec_eye": Color(1.0, 0.18, 0.18, 1.0)
+	},
+	## ── Мини-варианты боссов: та же покадровая атака/смерть, но маленький, быстрый
+	## и обычный (не босс) — спавнятся в волнах как редкая «мелочь с характером».
+	"upyr_small": {
+		"name": "Упырь-малыш", "ai": "chase", "sprite": "upyr_boss.png",
+		"walk_prefix": "upyr_boss_walk_", "walk_frames": 8, "walk_fps": 10.5, "walk_feet": 0.964,
+		"attack_prefix": "upyr_boss_attack_", "attack_frames": 6, "attack_fps": 14.0, "attack_len": 0.5, "melee_anim": 1.5,
+		"death_prefix": "upyr_boss_death_", "death_frames": 6, "death_fps": 7.0, "death_len": 0.9,
+		"sprite_scale": 2.5,
+		"hp": 34.0, "speed": 108.0, "spd_cap": 34.0, "spd_gain": 5.5,
+		"dmg": 7.0, "dmg_gain": 1.0, "radius": 12.5, "xp": 16,
+		"talon_chance": 0.30, "talon_val": 3, "anim_spd": 5.2,
+		"vec_body": Color(0.30, 0.32, 0.44, 1.0), "vec_eye": Color(1.0, 0.18, 0.18, 1.0)
+	},
+	"leshiy_small": {
+		"name": "Леший-малыш", "ai": "chase", "sprite": "leshiy.png",
+		"walk_prefix": "leshiy_walk_", "walk_frames": 8, "walk_fps": 9.5, "walk_feet": 0.964,
+		"attack_prefix": "leshiy_attack_", "attack_frames": 6, "attack_fps": 14.0, "attack_len": 0.5, "melee_anim": 1.8,
+		"death_prefix": "leshiy_death_", "death_frames": 6, "death_fps": 7.0, "death_len": 0.9,
+		"sprite_scale": 2.7,
+		"hp": 46.0, "speed": 84.0, "spd_cap": 26.0, "spd_gain": 4.0,
+		"dmg": 9.0, "dmg_gain": 1.3, "radius": 14.0, "xp": 20,
+		"talon_chance": 0.34, "talon_val": 4, "anim_spd": 4.4,
+		"vec_body": Color(0.22, 0.34, 0.20, 1.0), "vec_eye": Color(1.0, 0.32, 0.14, 1.0)
 	}
 }
 
