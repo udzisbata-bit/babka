@@ -175,6 +175,15 @@ func _process(delta: float) -> void:
 	fx.step(delta, camera, stage_mode.camera_anchor(player), self)
 
 	hud.update_hud(player, upgrades.level, upgrades.xp, upgrades.xp_needed, elapsed, kills, run_talony, get_threat_multiplier(), stage_mode.get_progress())
+	_update_countdown()
+
+## Обратный отсчёт до финального босса на этапах с таймером.
+func _update_countdown() -> void:
+	var boss_time := float(stage_cfg.get("boss_time", 0.0))
+	if boss_time <= 0.0 or spawner.endless_mode:
+		return
+	var left := ceilf(boss_time - elapsed)
+	hud.lbl_timer.text = GameState.format_time(left) if left > 0.0 else "БОСС!"
 
 func get_viewport_size() -> Vector2:
 	return get_viewport_rect().size / CAMERA_ZOOM
@@ -367,7 +376,11 @@ func _on_enemy_died(e: Enemy) -> void:
 		GameState.unlock_achievement("first_blood")
 	if kills >= 100:
 		GameState.unlock_achievement("yard_cleaner")
-	if e.is_boss and not spawner.endless_mode:
+	if e.has_meta("mid_boss"):
+		## Промежуточный босс побеждён: возвращаем обычную музыку, если других боссов нет.
+		if not spawner.boss_spawned and not spawner.warning_active and not enemies.any(func(o): return o != e and o.is_boss and o.hp > 0.0):
+			AudioSynth.set_context("stage", stage_id)
+	elif e.is_boss and not spawner.endless_mode:
 		spawner.boss_defeated = true
 		_trigger_game_over(true)
 

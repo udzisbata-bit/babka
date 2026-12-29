@@ -14,6 +14,16 @@ const ORDER := [
 ]
 
 const TRACKS := {
+	## Тревога перед боссом: гул, диссонанс и «сердцебиение». Не входит в ORDER.
+	"boss_warning": {
+		"title": "Что-то приближается",
+		"bpm": 96.0,
+		"voices": [
+			{"timbre": "drone", "amp": 0.40, "gate": 1.0, "notes": [["A1", 4], ["Bb1", 4]]},
+			{"timbre": "bell_lead", "amp": 0.20, "gate": 0.9, "notes": [["E5", 2], ["Bb4", 2], ["F5", 2], ["B4", 2]]}
+		],
+		"drums": {"step_beats": 0.5, "pattern": "BB..BB.."}
+	},
 	"doomer_postpunk": {
 		"title": "Панельная тоска (пост-панк)",
 		"bpm": 124.0,

@@ -77,6 +77,8 @@ func get_track_label() -> String:
 	return MusicTracks.get_title(GameState.music_track)
 
 func _resolve_track_id() -> String:
+	if _context == "warning":
+		return "boss_warning"
 	var forced := GameState.music_track
 	if forced != "auto" and MusicTracks.TRACKS.has(forced):
 		return forced

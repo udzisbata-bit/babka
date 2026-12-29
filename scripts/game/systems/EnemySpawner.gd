@@ -10,6 +10,10 @@ var surge_active_timer: float = 0.0
 var boss_spawned: bool = false
 var boss_defeated: bool = false
 var endless_mode: bool = false
+var mid_index: int = 0
+var warning_active: bool = false
+
+const WARNING_TIME := 5.0
 
 func get_threat_multiplier(elapsed: float, level: int, kills: int) -> float:
 	var time_threat := (elapsed / 42.0) * 0.34 + pow(elapsed / 120.0, 1.32) * 0.45
@@ -34,6 +38,9 @@ func update(delta: float, world: GameWorld) -> void:
 		surge_active_timer = 8.0
 		_trigger_chton_surge(world, threat)
 
+	_update_mid_bosses(world)
+	_update_boss_warning(world)
+
 	# Спавн босса этапа (по времени в арене или по дистанции на дорожке)
 	if not boss_spawned and not endless_mode:
 		var boss_id := String(cfg.get("boss_id", ""))
@@ -42,6 +49,7 @@ func update(delta: float, world: GameWorld) -> void:
 		var trigger_boss := (boss_time > 0.0 and world.elapsed >= boss_time) or (target_dist > 0.0 and world.stage_mode.distance >= target_dist)
 		if boss_id != "" and trigger_boss:
 			boss_spawned = true
+			warning_active = false
 			AudioSynth.set_context("boss", world.stage_id)
 			world.hud.show_wave_banner("ВНИМАНИЕ: БОСС — %s!" % String(GameData.get_enemy(boss_id).get("name", boss_id)).to_upper())
 			world.spawn_enemy(boss_id, world.stage_mode.get_spawn_pos(world.player.global_position, world.get_viewport_size(), GameWorld.CAMERA_ZOOM, true), true)
@@ -72,6 +80,48 @@ func update(delta: float, world: GameWorld) -> void:
 		var elite := world.elapsed > 30.0 and randf() < clampf(0.03 + (threat - 1.0) * 0.065, 0.03, 0.30)
 		world.spawn_enemy(etype, pos, elite)
 		active_count += 1
+
+## Время появления следующего босса по таймеру (или -1, если таких больше нет).
+func _next_boss_time(cfg: Dictionary) -> float:
+	if endless_mode or boss_spawned:
+		return -1.0
+	var mids: Array = cfg.get("mid_bosses", [])
+	if mid_index < mids.size():
+		return float(mids[mid_index]["time"])
+	var t := float(cfg.get("boss_time", 0.0))
+	return t if t > 0.0 else -1.0
+
+func _update_boss_warning(world: GameWorld) -> void:
+	var t := _next_boss_time(world.stage_cfg)
+	var left := t - world.elapsed
+	if t < 0.0 or left > WARNING_TIME or left <= 0.0:
+		return
+	if not warning_active:
+		warning_active = true
+		AudioSynth.set_context("warning", world.stage_id)
+		world.hud.show_wave_banner("БОСС ПРИБЛИЖАЕТСЯ...")
+	## Лёгкая тряска, которая нарастает к появлению.
+	var power := lerpf(3.5, 1.2, left / WARNING_TIME)
+	world.fx.shake_strength = maxf(world.fx.shake_strength, power)
+
+func _update_mid_bosses(world: GameWorld) -> void:
+	var mids: Array = world.stage_cfg.get("mid_bosses", [])
+	if endless_mode or boss_spawned or mid_index >= mids.size():
+		return
+	var info: Dictionary = mids[mid_index]
+	if world.elapsed < float(info["time"]):
+		return
+	mid_index += 1
+	warning_active = false
+	var boss_id := String(info["id"])
+	AudioSynth.set_context("boss", world.stage_id)
+	world.hud.show_wave_banner("ВНИМАНИЕ: БОСС — %s!" % String(GameData.get_enemy(boss_id).get("name", boss_id)).to_upper())
+	var pos := world.stage_mode.get_spawn_pos(world.player.global_position, world.get_viewport_size(), GameWorld.CAMERA_ZOOM, true)
+	var boss := world.spawn_enemy(boss_id, pos, true)
+	boss.set_meta("mid_boss", true)
+	boss.max_hp *= float(info.get("hp_mult", 0.4))
+	boss.hp = boss.max_hp
+	world.add_screen_shake(10.0)
 
 func _check_wave_banner(world: GameWorld) -> void:
 	var new_wave := 1 + int(world.elapsed / 40.0)
