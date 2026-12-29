@@ -62,6 +62,10 @@ func _draw() -> void:
 				pts.append(Vector2.ZERO)
 				draw_polyline(pts, Color(1.0, 0.56, 0.12, 0.55), 4.5, true)
 			draw_circle(Vector2.ZERO, 13.0, Color(1.0, 0.62, 0.12, 0.28))
+			var tex := SpriteCache.get_tex("mandarin.png", "res://assets/sprites/weapons/")
+			if tex != null:
+				SpriteCache.draw_fitted(self, tex, Vector2.ZERO, Vector2(26.0, 26.0))
+				return
 			draw_circle(Vector2.ZERO, 8.5, Color(1.0, 0.52, 0.08, 1.0))
 			draw_arc(Vector2.ZERO, 8.5, 0.0, TAU, 16, Color(0.18, 0.08, 0.02, 0.9), 1.8)
 			draw_circle(Vector2(3.0, -7.5), 3.4, Color(0.24, 0.78, 0.26, 1.0))

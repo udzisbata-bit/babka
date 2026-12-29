@@ -138,6 +138,15 @@ static func make_hbox(separation: int = 10) -> HBoxContainer:
 	hb.add_theme_constant_override("separation", separation)
 	return hb
 
+static func make_icon(tex: Texture2D, side: float) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = tex
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(side, side)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
+
 static func clear_children(node: Node) -> void:
 	for ch in node.get_children():
 		ch.queue_free()

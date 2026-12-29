@@ -56,6 +56,10 @@ func show_choices(level: int, cards: Array, free_rerolls: int, can_ad_reroll: bo
 		lv_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tag_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lv_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if card_kind == "weapon":
+			var icon_tex := SpriteCache.get_tex(card_id + ".png", "res://assets/sprites/weapons/")
+			if icon_tex != null:
+				top.add_child(SovietTheme.make_icon(icon_tex, 32.0))
 		top.add_child(tag_l)
 		top.add_child(lv_l)
 		vb.add_child(top)
