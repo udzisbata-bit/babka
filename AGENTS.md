@@ -25,6 +25,7 @@
 - `scripts/game/weapons/` — модульное оружие (`WeaponBase.gd`, `WeaponManager.gd`, `SkalkaWeapon.gd`, `AvoskaWeapon.gd`, `MagnitofonWeapon.gd`, `ZagovorWeapon.gd`, `MandarinWeapon.gd`, `ShadowCloneWeapon.gd`).
 - `scripts/game/systems/` — системы боя: `EnemySpawner.gd`, `PickupSystem.gd`, `UpgradeSystem.gd`, `CombatFX.gd`.
 - `scripts/ui/` — экраны UI (`MainMenuUI`, `StageSelectUI`, `CutsceneUI`, `HudUI`, `LevelUpUI`, `PauseUI`, `GameOverUI`, `KioskShopUI`, `AchievementsUI`, `ShopStubUI`, `TouchJoystick`).
+- `tools/` — утилиты ассетов: `extract_assets.py` (резка одиночных тайлов с chroma-key листа), `walk_cycle.py` (лист анимации → кадры на общем холсте с линией опоры + GIF-превью), `check_sprites.gd` (`godot --headless -s res://tools/check_sprites.gd` — проверка, что все `sprite`/`icon`/`portrait` лежат в `assets/`).
 
 ## Рецепты расширения (1–2 файла на задачу)
 
@@ -36,6 +37,12 @@
 2. **Новый враг или босс:**
    - Добавь 1 запись в `GameData.ENEMIES` (`hp`, `speed`, `dmg`, `radius`, `xp`, `talon_val`, `sprite`, `ai`, при необходимости `is_boss: true`).
    - Положи PNG в `assets/sprites/` (если файла нет — сработает векторная отрисовка).
+   - Для покадровой анимации ходьбы добавь `walk_prefix` (`"leshiy_walk_"` → файлы `leshiy_walk_0..N.png`),
+     `walk_frames`, `walk_fps`, `walk_feet` (доля высоты кадра, где ступни) и `sprite_scale`
+     (размер спрайта относительно `radius`, по умолчанию 3.1). Кадры режет `tools/walk_cycle.py`
+     (общий квадратный холст + линия опоры), врагов нарисует `Enemy._draw()` через
+     `SpriteCache.get_frames()` / `SpriteCache.draw_feet()`; босс при HP < 34% «впадает в ярость»
+     (красный тинт, ускорение шага, дополнительное кольцо).
 
 3. **Новый бафф / множитель (`x2`, `x3`, ярость и т.д.):**
    - Добавь 1 запись в `GameData.BUFFS` (`dmg_mult`, `cd_mult`, `speed_mult`, `extra_proj`, `invuln`, `map_magnet`, `ring_r`).

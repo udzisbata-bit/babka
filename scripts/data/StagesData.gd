@@ -91,7 +91,7 @@ const CUTSCENES := {
 		{
 			"speaker": "УПЫРЬ-УЧАСТКОВЫЙ",
 			"text": "Гражданка Зинаида! Сабес отменяется! Вы нарушаете хтонический покой после 23:00!",
-			"bg": "courtyard.jpg", "portrait": "upyr.png", "tint": Color(0.09, 0.12, 0.16, 1.0)
+			"bg": "courtyard.jpg", "portrait": "upyr_boss.png", "tint": Color(0.09, 0.12, 0.16, 1.0)
 		},
 		{
 			"speaker": "БАБА ЗИНА",
@@ -142,7 +142,7 @@ const CUTSCENES := {
 		{
 			"speaker": "ГАРАЖНЫЙ ЛЕШИЙ",
 			"text": "Ох, и крепкие же у тебя мандарины, Зинаида... Всю дорогу разворотила, к Сабесу никого не пустила...",
-			"bg": "courtyard.jpg", "portrait": "chert.png", "tint": Color(0.14, 0.17, 0.10, 1.0)
+			"bg": "courtyard.jpg", "portrait": "leshiy.png", "tint": Color(0.14, 0.17, 0.10, 1.0)
 		},
 		{
 			"speaker": "БАБА ЗИНА",

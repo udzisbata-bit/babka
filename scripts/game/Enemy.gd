@@ -22,6 +22,13 @@ var xp_value: int = 10
 var talon_chance: float = 0.22
 var talon_value: int = 2
 var sprite_name: String = "upyr.png"
+var sprite_scale: float = 3.1
+var walk_prefix: String = ""
+var walk_count: int = 0
+var walk_fps: float = 8.0
+var walk_feet: float = 0.96
+var walk_phase: float = 0.0
+var facing_left: bool = false
 var vec_body: Color = Color(0.42, 0.48, 0.41, 1.0)
 var vec_eye: Color = Color(0.98, 0.86, 0.16, 1.0)
 
@@ -54,6 +61,13 @@ func setup(p_type: String, p_pos: Vector2, wave_scale: float, level_scale: float
 	charge_cd = float(cfg.get("charge_cd", 4.2))
 
 	sprite_name = String(cfg.get("sprite", p_type + ".png"))
+	sprite_scale = float(cfg.get("sprite_scale", 3.1))
+	walk_prefix = String(cfg.get("walk_prefix", ""))
+	walk_count = int(cfg.get("walk_frames", 0))
+	walk_fps = float(cfg.get("walk_fps", 8.0))
+	walk_feet = float(cfg.get("walk_feet", 0.96))
+	walk_phase = randf() * float(maxi(walk_count, 1))
+	facing_left = false
 	vec_body = cfg.get("vec_body", Color(0.42, 0.48, 0.41, 1.0))
 	vec_eye = cfg.get("vec_eye", Color(0.98, 0.86, 0.16, 1.0))
 	xp_value = int(cfg.get("xp", 10)) * (3 if (p_elite and not is_boss) else 1)
@@ -91,6 +105,9 @@ func step_enemy(delta: float, player_pos: Vector2, world: Node) -> void:
 	var cfg := GameData.get_enemy(enemy_type)
 	anim_t += delta * float(cfg.get("anim_spd", 4.2))
 	hit_flash = maxf(0.0, hit_flash - delta)
+	if walk_prefix != "":
+		var rate := walk_fps * (2.2 if charge_timer > 0.0 else 1.0) * (1.5 if _is_enraged() else 1.0)
+		walk_phase = fmod(walk_phase + delta * rate, 4096.0)
 	if slow_timer > 0.0:
 		slow_timer = maxf(0.0, slow_timer - delta)
 		if slow_timer <= 0.0:
@@ -100,6 +117,8 @@ func step_enemy(delta: float, player_pos: Vector2, world: Node) -> void:
 	var dist := to_player.length()
 	var dir := to_player / maxf(0.001, dist)
 	var cur_speed := speed * slow_factor
+	if absf(to_player.x) > 1.0:
+		facing_left = to_player.x < 0.0
 
 	match ai_mode:
 		"ranged", "boss_ranged":
@@ -136,26 +155,58 @@ func _fire_ranged(dir: Vector2, world: Node) -> void:
 	else:
 		world.spawn_enemy_spit(global_position, dir, damage * 0.9)
 
+func _is_enraged() -> bool:
+	return is_boss and hp > 0.0 and hp < max_hp * 0.34
+
+func _get_walk_frames() -> Array[Texture2D]:
+	return SpriteCache.get_frames(walk_prefix, walk_count)
+
+## Вертикальные ориентиры рисуемой нечисти: аура, тень и полоска HP привязываются к реальному
+## спрайту (кадры анимации стоят на «линии опоры»), а не к пузырю радиуса — иначе у боссов
+## кольцо болтается на щиколотках, а полоска здоровья ложится на голову.
+func _sprite_bounds(r: float, box_h: float, animated: bool, has_tex: bool) -> Vector2:
+	if animated:
+		return Vector2(r * 0.82 - box_h * walk_feet, r * 0.82)
+	if has_tex:
+		return Vector2(-box_h * 0.5, box_h * 0.5)
+	return Vector2(-r * 1.1, r * 0.9)
+
 func _draw() -> void:
 	var wob := sin(anim_t) * 2.6
 	var r := radius
 	var outline_col := Color(1.0, 0.96, 0.92, 1.0) if hit_flash > 0.0 else Color(0.05, 0.04, 0.07, 1.0)
+	var enraged := _is_enraged()
+	var frames := _get_walk_frames()
+	var tex := SpriteCache.get_tex(sprite_name)
+	var box := Vector2(r * sprite_scale, r * sprite_scale)
+	var bounds := _sprite_bounds(r, box.y, not frames.is_empty(), tex != null)
+	var top := bounds.x
+	var bottom := bounds.y
+	var body := Vector2(0.0, (top + bottom) * 0.43 + wob * 0.3)
+	var feet := Vector2(0.0, bottom - 2.0)
 
 	if is_boss:
-		draw_circle(Vector2.ZERO, r + 15.0, Color(0.95, 0.14, 0.22, 0.28 + 0.12 * sin(anim_t * 2.4)))
-		draw_arc(Vector2.ZERO, r + 10.0, 0.0, TAU, 28, SovietTheme.COL_GOLD, 3.2)
+		draw_circle(body, r + 15.0, Color(0.95, 0.14, 0.22, (0.40 if enraged else 0.28) + 0.12 * sin(anim_t * 2.4)))
+		draw_arc(body, r + 10.0, 0.0, TAU, 28, SovietTheme.COL_GOLD, 3.2)
+		if enraged:
+			draw_arc(body, r + 22.0, 0.0, TAU, 32, Color(0.98, 0.44, 0.16, 0.42 + 0.28 * sin(anim_t * 4.2)), 2.4)
+			draw_arc(body, r + 27.0, anim_t * 1.6, anim_t * 1.6 + PI * 0.7, 16, Color(0.98, 0.72, 0.24, 0.55), 3.0)
 	elif is_elite:
-		draw_circle(Vector2.ZERO, r + 11.0, Color(0.88, 0.16, 0.16, 0.25 + 0.12 * sin(anim_t * 1.8)))
-		draw_arc(Vector2.ZERO, r + 7.5, 0.0, TAU, 24, Color(0.95, 0.25, 0.20, 0.90), 2.5)
+		draw_circle(body, r + 11.0, Color(0.88, 0.16, 0.16, 0.25 + 0.12 * sin(anim_t * 1.8)))
+		draw_arc(body, r + 7.5, 0.0, TAU, 24, Color(0.95, 0.25, 0.20, 0.90), 2.5)
 	elif is_frenzied:
-		draw_arc(Vector2.ZERO, r + 3.0, 0.0, TAU, 18, Color(0.85, 0.36, 0.16, 0.45), 1.8)
+		draw_arc(body, r + 3.0, 0.0, TAU, 18, Color(0.85, 0.36, 0.16, 0.45), 1.8)
 
-	draw_circle(Vector2(0.0, r * 0.80), r * 0.84, Color(0.03, 0.02, 0.05, 0.52))
+	draw_set_transform(feet, 0.0, Vector2(1.0, 0.45))
+	draw_circle(Vector2.ZERO, r * 0.92, Color(0.03, 0.02, 0.05, 0.52))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	var tex := SpriteCache.get_tex(sprite_name)
-	if tex != null:
-		var mod := Color(1.8, 1.7, 1.7, 1.0) if hit_flash > 0.0 else Color.WHITE
-		SpriteCache.draw_fitted(self, tex, Vector2(0.0, wob * 0.4), Vector2(r * 3.1, r * 3.1), mod, false)
+	var mod := Color(1.8, 1.7, 1.7, 1.0) if hit_flash > 0.0 else (Color(1.22, 0.86, 0.80, 1.0) if enraged else Color.WHITE)
+	if not frames.is_empty():
+		var idx := int(walk_phase) % frames.size()
+		SpriteCache.draw_feet(self, frames[idx], feet + Vector2(0.0, wob * 0.3), box, walk_feet, mod, facing_left)
+	elif tex != null:
+		SpriteCache.draw_fitted(self, tex, Vector2(0.0, wob * 0.4), box, mod, facing_left)
 	else:
 		var body_col := Color(0.95, 0.96, 0.92, 1.0) if hit_flash > 0.0 else vec_body
 		draw_circle(Vector2(0.0, wob * 0.5), r * 0.90, body_col)
@@ -167,8 +218,11 @@ func _draw() -> void:
 	if hp < max_hp or is_elite:
 		var bw := r * 2.3
 		var frac := clampf(hp / maxf(1.0, max_hp), 0.0, 1.0)
-		draw_rect(Rect2(Vector2(-bw * 0.5, -r - 12.0), Vector2(bw, 5.5)), Color(0.06, 0.05, 0.08, 0.90), true)
-		draw_rect(Rect2(Vector2(-bw * 0.5, -r - 12.0), Vector2(bw * frac, 5.5)), SovietTheme.COL_GOLD if is_boss else Color(0.92, 0.20, 0.18, 1.0), true)
+		var bar_y := top - 16.0
+		draw_rect(Rect2(Vector2(-bw * 0.5, bar_y), Vector2(bw, 5.5)), Color(0.06, 0.05, 0.08, 0.90), true)
+		draw_rect(Rect2(Vector2(-bw * 0.5, bar_y), Vector2(bw * frac, 5.5)), SovietTheme.COL_GOLD if is_boss else Color(0.92, 0.20, 0.18, 1.0), true)
+		if is_boss:
+			draw_rect(Rect2(Vector2(-bw * 0.5, bar_y), Vector2(bw, 5.5)), Color(0.96, 0.92, 0.85, 0.55), false, 1.2)
 
 	if slow_timer > 0.0:
-		draw_arc(Vector2.ZERO, r + 3.5, 0.0, TAU, 16, Color(0.32, 0.84, 0.98, 0.78), 2.2)
+		draw_arc(Vector2(0.0, bottom + 1.0), r + 5.0, 0.0, TAU, 16, Color(0.32, 0.84, 0.98, 0.78), 2.2)

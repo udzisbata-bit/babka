@@ -135,6 +135,7 @@ const ENEMIES := {
 	},
 	"leshiy": {
 		"name": "Гаражный Леший", "ai": "charger", "sprite": "leshiy.png", "is_boss": true,
+		"walk_prefix": "leshiy_walk_", "walk_frames": 8, "walk_fps": 8.5, "walk_feet": 0.964, "sprite_scale": 3.6,
 		"hp": 420.0, "speed": 72.0, "spd_cap": 20.0, "spd_gain": 3.0,
 		"dmg": 18.0, "dmg_gain": 2.0, "radius": 34.0, "xp": 90,
 		"talon_chance": 1.0, "talon_val": 25, "anim_spd": 3.6,
@@ -142,6 +143,7 @@ const ENEMIES := {
 	},
 	"upyr_boss": {
 		"name": "Упырь-Участковый", "ai": "boss_ranged", "sprite": "upyr_boss.png", "is_boss": true,
+		"walk_prefix": "upyr_boss_walk_", "walk_frames": 8, "walk_fps": 8.0, "walk_feet": 0.964, "sprite_scale": 3.6,
 		"hp": 680.0, "speed": 68.0, "spd_cap": 20.0, "spd_gain": 3.0,
 		"dmg": 22.0, "dmg_gain": 2.4, "radius": 38.0, "xp": 150,
 		"talon_chance": 1.0, "talon_val": 40, "anim_spd": 3.4,

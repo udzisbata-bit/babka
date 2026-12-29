@@ -11,8 +11,13 @@
 - glasses.png — Очковшки
 - skalka.png — скалка (анимация взмаха)
 - cat.png — Кот Барсик (его же грузит CutsceneUI: `"portrait": "cat"` →assets/sprites/cat.png)
+- upyr_boss.png + upyr_boss_walk_0..7.png — Упырь-Участковый (босс Этапа 1, 8-кадровый цикл ходьбы)
+- leshiy.png + leshiy_walk_0..7.png — Гаражный Леший (босс Этапа 2, 8-кадровый цикл ходьбы)
+  Кадры задаются в GameData.ENEMIES: walk_prefix / walk_frames / walk_fps / walk_feet / sprite_scale,
+  анимацию играет Enemy.gd (SpriteCache.get_frames + draw_feet). Если кадров нет — статичный sprite,
+  если и его нет — процедурная отрисовка.
 
-Заготовки (лежат в репо, в код ещё не подключены —SpriteCache подхватит по имени,
+Заготовки, которые ещё не подключены к коду (SpriteCache подхватит по имени,
 когда добавишь поле sprite/icon):
 - cats/cat_lick.png, cat_lie.png, cat_walk.png, cat_pounce.png, cat_stretch.png — позы Барсика
 - base/ — изометрия построек мета-базы, имена = id из BaseData.BUILDINGS / LOCATIONS:
@@ -23,9 +28,8 @@
 - items/ — бытовая хтонь/припасы (пока без носителя в коде):
   vacuum.png, firework.png, carpet.png, yupi.png, radiator.png, goblet.png
 
-Планируемые спрайты (пока рисуются процедурно):
-- upyr_boss.png — Упырь-Участковый (босс Этапа 1)
-- leshiy.png — Гаражный Леший (босс Этапа 2)
+Процедурная отрисовка (без PNG) остаётся фоллбэком — нового врага можно добавить
+без арта, он будет нарисован кружком с глазами из vec_body/vec_eye.
 
 Фоны (assets/bg/):
 - courtyard.jpg — закатный двор панелек (главное меню и катсцены)
@@ -37,5 +41,18 @@
 Как резать новые листы (chroma key: зелёный / маджента / белый фон + подписи-цифры):
   python3 tools/extract_assets.py <лист.jpg> <куда/папка> --rows 2 --cols 3 --max 320 \
       --names a.png,b.png,...            (--dry — только показать найденные тайлы)
+
+Листы АНИМАЦИИ (несколько кадров одного существа, например 8 кадров ходьбы 2x4) режет
+walk_cycle.py — он приводит все кадры к одному квадратному холсту с общей линией опоры,
+иначе персонаж «прыгает» между кадрами:
+  python3 tools/walk_cycle.py <лист.jpg> assets/sprites --prefix leshiy_walk \
+      --rows 2 --cols 4 --size 224 --foot 8 --stand leshiy.png --gif /tmp/preview.gif
+  --stand NAME    плотный «стендовый» спрайт (для портретов катсцен);
+  --gif PATH      зацикленное превью для проверки тайминга (в репо не кладётся);
+  --holes 42      вычищать белый фон в замкнутых просветах между рук и ног.
+
+Проверка, что все sprite/icon/portrait из данных игры лежат на диске:
+  godot --headless --path . -s res://tools/check_sprites.gd
+
 Зависимости: python3-pil, python3-numpy, python3-scipy.
 Новые PNG появятся в редакторе Godot сами — .import сгенерируются при первом открытии проекта.
