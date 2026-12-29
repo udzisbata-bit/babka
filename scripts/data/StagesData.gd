@@ -16,10 +16,9 @@ const STAGES := [
 		"accent": Color(0.86, 0.24, 0.20, 1.0),
 		"boss_id": "upyr_boss",
 		"boss_time": 180.0,
-		## Промежуточные боссы: победа над ними не заканчивает уровень.
+		## Промежуточный босс: победа над ним не заканчивает уровень.
 		"mid_bosses": [
-			{"time": 65.0, "id": "leshiy", "hp_mult": 0.35},
-			{"time": 130.0, "id": "upyr_boss", "hp_mult": 0.5}
+			{"time": 65.0, "id": "leshiy", "hp_mult": 0.35}
 		],
 		"next_stage": "sunset_road",
 		"is_cycle_finale": false,
