@@ -233,7 +233,7 @@ func _draw_portrait(sz: Vector2) -> void:
 	var h := minf(portrait_slot.size.y * 0.94, sz.y * 0.32)
 	var target := Vector2(h * 0.88, h)
 	# Переводим центр слота в локальные координаты корневого Control: pivot/offset больше не смещают спрайт.
-	var p := to_local(portrait_slot.get_global_rect().get_center()) + Vector2(0.0, bob)
+	var p := get_global_transform().affine_inverse() * portrait_slot.get_global_rect().get_center() + Vector2(0.0, bob)
 	draw_circle(p + Vector2(0.0, target.y * 0.04), target.x * 0.72, Color(0.98, 0.48, 0.18, 0.16))
 	draw_circle(p + Vector2(0.0, target.y * 0.04), target.x * 0.52, Color(1.0, 0.68, 0.28, 0.10))
 	SpriteCache.draw_fitted(self, tex, p, target, Color.WHITE, false)
